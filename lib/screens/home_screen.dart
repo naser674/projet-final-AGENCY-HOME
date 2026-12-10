@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'details_screen.dart';
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -36,102 +38,122 @@ class _HomeScreenState extends State<HomeScreen> {
     },
   ];
 
-  Widget propertyCard(Map<String, String> property) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: const [
-          BoxShadow(
-            color: Colors.black12,
-            blurRadius: 15,
-            offset: Offset(0, 6),
-          ),
-        ],
+  void openDetails(Map<String, String> property) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => DetailsScreen(property: property),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Stack(
-            children: [
-              ClipRRect(
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(22),
-                ),
-                child: Image.asset(
+    );
+  }
+
+  Widget propertyCard(Map<String, String> property) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 20),
+      elevation: 8,
+      color: Colors.white,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      child: InkWell(
+        onTap: () => openDetails(property),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Stack(
+              children: [
+                Image.asset(
                   property['image']!,
                   height: 240,
                   width: double.infinity,
                   fit: BoxFit.cover,
                 ),
-              ),
-              Positioned(
-                top: 15,
-                left: 15,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 15,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: green,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    property['type'] == 'vente' ? 'À VENDRE' : 'À LOUER',
-                    style: TextStyle(color: gold, fontWeight: FontWeight.bold),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  property['price']!,
-                  style: TextStyle(
-                    color: green,
-                    fontSize: 26,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  property['name']!,
-                  style: const TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.location_on_outlined,
-                      size: 17,
-                      color: Colors.grey,
+                Positioned(
+                  top: 15,
+                  left: 15,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 15,
+                      vertical: 8,
                     ),
-                    Expanded(child: Text(property['city']!)),
-                  ],
-                ),
-                const Divider(height: 30),
-                Wrap(
-                  spacing: 15,
-                  runSpacing: 8,
-                  children: [
-                    Text(property['surface']!),
-                    Text(property['rooms']!),
-                    Text(property['bedrooms']!),
-                  ],
+                    decoration: BoxDecoration(
+                      color: green,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      property['type'] == 'vente' ? 'À VENDRE' : 'À LOUER',
+                      style: TextStyle(
+                        color: gold,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),
-          ),
-        ],
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    property['price']!,
+                    style: TextStyle(
+                      color: green,
+                      fontSize: 26,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    property['name']!,
+                    style: const TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.location_on_outlined,
+                        size: 17,
+                        color: Colors.grey,
+                      ),
+                      Expanded(child: Text(property['city']!)),
+                    ],
+                  ),
+                  const Divider(height: 30),
+                  Wrap(
+                    spacing: 15,
+                    runSpacing: 8,
+                    children: [
+                      Text(property['surface']!),
+                      Text(property['rooms']!),
+                      Text(property['bedrooms']!),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: green,
+                        foregroundColor: gold,
+                        padding: const EdgeInsets.all(16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onPressed: () => openDetails(property),
+                      icon: const Icon(Icons.visibility_outlined),
+                      label: const Text('Voir les détails'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
