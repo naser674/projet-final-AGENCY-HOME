@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/auth_service.dart';
+import 'home_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -27,28 +28,29 @@ class _LoginScreenState extends State<LoginScreen> {
       passwordController.text,
     );
 
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        icon: Icon(
-          success ? Icons.check_circle : Icons.error_outline,
-          size: 60,
-          color: success ? green : Colors.red,
+    if (success) {
+      passwordController.clear();
+
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (context) => const HomeScreen()),
+      );
+    } else {
+      showDialog(
+        context: context,
+        builder: (context) => AlertDialog(
+          icon: const Icon(Icons.error_outline, size: 60, color: Colors.red),
+          title: const Text('Connexion refusée'),
+          content: const Text('Adresse e-mail ou mot de passe incorrect.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('OK'),
+            ),
+          ],
         ),
-        title: Text(success ? 'Connexion réussie !' : 'Connexion refusée'),
-        content: Text(
-          success
-              ? 'Bienvenue chez Agency Home !'
-              : 'Adresse e-mail ou mot de passe incorrect.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('OK'),
-          ),
-        ],
-      ),
-    );
+      );
+    }
   }
 
   @override
