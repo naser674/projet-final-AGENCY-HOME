@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/auth_service.dart';
+import 'login_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -22,11 +23,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final green = const Color(0xFF12372A);
   final gold = const Color(0xFFD4AF37);
 
+  void openLogin() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const LoginScreen()),
+    );
+  }
+
   void showMessage(String title, String message, bool success) {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         backgroundColor: const Color(0xFFF5EFE6),
         icon: Icon(
           success ? Icons.check_circle : Icons.error_outline,
@@ -37,8 +45,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
         content: Text(message),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('OK'),
+            onPressed: () {
+              Navigator.pop(dialogContext);
+
+              if (success) {
+                passwordController.clear();
+                openLogin();
+              }
+            },
+            child: Text(success ? 'Se connecter' : 'OK'),
           ),
         ],
       ),
@@ -241,6 +256,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         'Créer mon compte',
                         style: TextStyle(
                           fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 15),
+
+                    TextButton(
+                      onPressed: openLogin,
+                      child: Text(
+                        'Déjà un compte ? Se connecter',
+                        style: TextStyle(
+                          color: green,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
