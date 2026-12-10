@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../services/auth_service.dart';
+
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
 
@@ -10,11 +12,75 @@ class RegisterScreen extends StatefulWidget {
 class _RegisterScreenState extends State<RegisterScreen> {
   final formKey = GlobalKey<FormState>();
 
+  final nameController = TextEditingController();
+  final emailController = TextEditingController();
+  final passwordController = TextEditingController();
+
   bool hidePassword = true;
   bool accepted = false;
 
-  final Color green = const Color(0xFF12372A);
-  final Color gold = const Color(0xFFD4AF37);
+  final green = const Color(0xFF12372A);
+  final gold = const Color(0xFFD4AF37);
+
+  void showMessage(String title, String message, bool success) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFFF5EFE6),
+        icon: Icon(
+          success ? Icons.check_circle : Icons.error_outline,
+          color: success ? green : Colors.red,
+          size: 65,
+        ),
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void createAccount() {
+    if (!formKey.currentState!.validate()) return;
+
+    if (!accepted) {
+      showMessage('Attention', 'Veuillez accepter les conditions.', false);
+      return;
+    }
+
+    final success = AuthService.register(
+      nameController.text,
+      emailController.text,
+      passwordController.text,
+    );
+
+    if (success) {
+      showMessage(
+        'Inscription réussie !',
+        'Bienvenue ${nameController.text} ! Votre compte de test a été créé.',
+        true,
+      );
+    } else {
+      showMessage(
+        'Inscription impossible',
+        'Cette adresse e-mail est déjà utilisée.',
+        false,
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    nameController.dispose();
+    emailController.dispose();
+    passwordController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -77,6 +143,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     const SizedBox(height: 25),
 
                     TextFormField(
+                      controller: nameController,
                       decoration: const InputDecoration(
                         labelText: 'Nom complet',
                         prefixIcon: Icon(Icons.person_outline),
@@ -93,6 +160,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     const SizedBox(height: 15),
 
                     TextFormField(
+                      controller: emailController,
                       keyboardType: TextInputType.emailAddress,
                       decoration: const InputDecoration(
                         labelText: 'Adresse e-mail',
@@ -112,6 +180,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     const SizedBox(height: 15),
 
                     TextFormField(
+                      controller: passwordController,
                       obscureText: hidePassword,
                       decoration: InputDecoration(
                         labelText: 'Mot de passe',
@@ -167,26 +236,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           borderRadius: BorderRadius.circular(15),
                         ),
                       ),
-                      onPressed: () {
-                        if (!formKey.currentState!.validate()) {
-                          return;
-                        }
-
-                        if (!accepted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Veuillez accepter les conditions.',
-                              ),
-                            ),
-                          );
-                          return;
-                        }
-
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Formulaire valide !')),
-                        );
-                      },
+                      onPressed: createAccount,
                       child: const Text(
                         'Créer mon compte',
                         style: TextStyle(
