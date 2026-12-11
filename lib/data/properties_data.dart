@@ -72,6 +72,35 @@ class PropertiesData {
     );
   }
 
+  static String getImageForCategory(String category, int index) {
+    switch (category) {
+      case 'Maison':
+        return index.isEven
+            ? 'assets/images/villa.jpg'
+            : 'assets/images/appartement.jpg';
+
+      case 'Villa':
+        return 'assets/images/villa.jpg';
+
+      case 'Appartement':
+        return 'assets/images/appartement.jpg';
+
+      case 'Studio':
+        return 'assets/images/appartement.jpg';
+
+      case 'Duplex':
+        return index.isEven
+            ? 'assets/images/appartement.jpg'
+            : 'assets/images/villa.jpg';
+
+      case 'Penthouse':
+        return 'assets/images/appartement.jpg';
+
+      default:
+        return 'assets/images/appartement.jpg';
+    }
+  }
+
   static final List<Map<String, String>> properties = generateProperties();
 
   static List<Map<String, String>> generateProperties() {
@@ -123,22 +152,12 @@ class PropertiesData {
         }
 
         final rooms = category == 'Studio' ? 1 : bedrooms + 2;
-
         final bathrooms = bedrooms >= 3 ? 2 : 1;
 
         final basePrice = cityPrices[city]!;
-
         final salePrice = (basePrice * surface / 100).round();
-
         final rentPrice = (salePrice * 0.0035).round();
-
         final price = buying ? salePrice : rentPrice;
-
-        final isHouse = category == 'Maison' || category == 'Villa';
-
-        final image = isHouse
-            ? 'assets/images/villa.jpg'
-            : 'assets/images/appartement.jpg';
 
         result.add({
           'id': 'AH-${id.toString().padLeft(3, '0')}',
@@ -151,17 +170,20 @@ class PropertiesData {
               ? '${formatPrice(price)} €'
               : '${formatPrice(price)} € / mois',
           'priceValue': price.toString(),
-          'image': image,
+          'image': 'assets/images/agency_${id.toString().padLeft(3, '0')}.jpg',
           'surface': '$surface m²',
           'rooms': '$rooms pièces',
           'bedrooms': '$bedrooms chambres',
           'bathrooms': '$bathrooms',
           'type': buying ? 'vente' : 'location',
           'description':
-              'Découvrez ce bien situé à $city, '
-              'dans le quartier $neighborhood. '
-              'Une propriété de $surface m², '
-              'idéale pour votre prochain projet immobilier.',
+              'Photo illustrative : ne represente pas necessairement le bien annonce. ' 'Découvrez ce bien situé à $city, dans le quartier $neighborhood. '
+              'Cette propriété offre $surface m², $rooms pièces, '
+              '$bedrooms chambres et $bathrooms salle(s) de bain. '
+              'Une belle opportunité pour votre prochain projet immobilier.',
+          'reference': 'AH-${id.toString().padLeft(3, '0')}',
+          'status': 'Disponible',
+          'address': '$neighborhood, $city',
         });
 
         id++;
