@@ -10,6 +10,19 @@ class ChangePasswordScreen extends StatefulWidget {
 }
 
 class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
+  bool get ahDark => Theme.of(context).brightness == Brightness.dark;
+
+  Color get ahBg => ahDark ? const Color(0xFF121C18) : beige;
+
+  Color get ahText => ahDark ? gold : green;
+
+  Color get ahSurface => ahDark ? const Color(0xFF20332A) : Colors.white;
+
+  Color get ahMuted => ahDark ? Colors.white70 : Colors.grey.shade700;
+
+  Color ahStatus(Color color) =>
+      ahDark ? Color.lerp(color, Colors.white, 0.55)! : color;
+
   static const green = Color(0xFF12372A);
   static const gold = Color(0xFFD4AF37);
   static const beige = Color(0xFFF5EFE6);
@@ -117,9 +130,9 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
         barrierDismissible: false,
 
         builder: (dialogContext) => AlertDialog(
-          backgroundColor: beige,
+          backgroundColor: ahBg,
 
-          icon: const Icon(Icons.check_circle, color: green, size: 80),
+          icon: Icon(Icons.check_circle, color: ahText, size: 80),
 
           title: const Text(
             'Mot de passe modifié !',
@@ -138,10 +151,10 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 Navigator.pop(dialogContext);
               },
 
-              child: const Text(
+              child: Text(
                 'Terminer',
 
-                style: TextStyle(color: green, fontWeight: FontWeight.bold),
+                style: TextStyle(color: ahText, fontWeight: FontWeight.bold),
               ),
             ),
           ],
@@ -189,7 +202,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       decoration: InputDecoration(
         labelText: label,
 
-        prefixIcon: const Icon(Icons.lock_outline, color: green),
+        prefixIcon: Icon(Icons.lock_outline, color: ahText),
 
         suffixIcon: IconButton(
           onPressed: toggleVisibility,
@@ -201,19 +214,19 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
           icon: Icon(
             hidden ? Icons.visibility_off : Icons.visibility,
 
-            color: green,
+            color: ahText,
           ),
         ),
 
         filled: true,
-        fillColor: Colors.white,
+        fillColor: ahSurface,
 
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)),
 
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
 
-          borderSide: const BorderSide(color: green, width: 2),
+          borderSide: BorderSide(color: ahText, width: 2),
         ),
       ),
 
@@ -236,7 +249,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
           Icon(
             valid ? Icons.check_circle : Icons.radio_button_unchecked,
 
-            color: valid ? green : Colors.grey,
+            color: valid ? ahText : ahMuted,
             size: 21,
           ),
 
@@ -246,10 +259,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
             child: Text(
               title,
 
-              style: TextStyle(
-                color: valid ? green : Colors.grey,
-                fontSize: 14,
-              ),
+              style: TextStyle(color: valid ? ahText : ahMuted, fontSize: 14),
             ),
           ),
         ],
@@ -262,7 +272,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       padding: const EdgeInsets.all(20),
 
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: ahSurface,
         borderRadius: BorderRadius.circular(18),
       ),
 
@@ -274,17 +284,17 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
 
             children: [
-              const Text(
+              Text(
                 'Force du mot de passe',
 
-                style: TextStyle(color: green, fontWeight: FontWeight.bold),
+                style: TextStyle(color: ahText, fontWeight: FontWeight.bold),
               ),
 
               Text(
                 passwordStrength,
 
                 style: TextStyle(
-                  color: strengthColor,
+                  color: ahStatus(strengthColor),
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -301,9 +311,13 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 
               minHeight: 9,
 
-              backgroundColor: Colors.grey.shade200,
+              backgroundColor: ahDark
+                  ? const Color(0xFF35433D)
+                  : Colors.grey.shade200,
 
-              valueColor: AlwaysStoppedAnimation<Color>(strengthColor),
+              valueColor: AlwaysStoppedAnimation<Color>(
+                ahStatus(strengthColor),
+              ),
             ),
           ),
 
@@ -335,7 +349,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: beige,
+      backgroundColor: ahBg,
 
       appBar: AppBar(
         title: const Text('Modifier le mot de passe'),
@@ -409,12 +423,12 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 
                       const SizedBox(height: 30),
 
-                      const Text(
+                      Text(
                         'Mot de passe actuel',
 
                         style: TextStyle(
                           fontSize: 22,
-                          color: green,
+                          color: ahText,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -445,13 +459,13 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 
                       const SizedBox(height: 30),
 
-                      const Text(
+                      Text(
                         'Nouveau mot de passe',
 
                         style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.bold,
-                          color: green,
+                          color: ahText,
                         ),
                       ),
 
@@ -569,23 +583,23 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                         label: const Text('Annuler'),
 
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: green,
+                          foregroundColor: ahText,
 
                           padding: const EdgeInsets.all(18),
 
-                          side: const BorderSide(color: green),
+                          side: BorderSide(color: ahText),
                         ),
                       ),
 
                       const SizedBox(height: 25),
 
-                      const Text(
+                      Text(
                         'Votre mot de passe est enregistré '
                         'sous forme hachée sur cet appareil.',
 
                         textAlign: TextAlign.center,
 
-                        style: TextStyle(color: Colors.grey, fontSize: 13),
+                        style: TextStyle(color: ahMuted, fontSize: 13),
                       ),
 
                       const SizedBox(height: 20),

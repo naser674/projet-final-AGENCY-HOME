@@ -15,6 +15,16 @@ class AdminDashboardScreen extends StatefulWidget {
 }
 
 class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
+  bool get ahDark => Theme.of(context).brightness == Brightness.dark;
+
+  Color get ahBg => ahDark ? const Color(0xFF121C18) : beige;
+
+  Color get ahText => ahDark ? gold : green;
+
+  Color get ahSurface => ahDark ? const Color(0xFF20332A) : Colors.white;
+
+  Color get ahMuted => ahDark ? Colors.white70 : Colors.grey.shade700;
+
   static const green = Color(0xFF12372A);
   static const gold = Color(0xFFD4AF37);
   static const beige = Color(0xFFF5EFE6);
@@ -133,7 +143,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       context: context,
 
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: beige,
+        backgroundColor: ahBg,
         title: const Text('Utilisateurs inscrits'),
 
         content: SizedBox(
@@ -185,8 +195,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     return Text(
       title,
 
-      style: const TextStyle(
-        color: green,
+      style: TextStyle(
+        color: ahText,
         fontSize: 24,
         fontWeight: FontWeight.bold,
       ),
@@ -321,7 +331,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     VoidCallback? onTap,
   }) {
     return Card(
-      color: Colors.white,
+      color: ahSurface,
       elevation: 3,
       clipBehavior: Clip.antiAlias,
 
@@ -344,9 +354,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               Text(
                 '$value',
 
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 32,
-                  color: green,
+                  color: ahText,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -358,7 +368,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   title,
                   textAlign: TextAlign.center,
 
-                  style: const TextStyle(color: Colors.grey, fontSize: 14),
+                  style: TextStyle(color: ahMuted, fontSize: 14),
                 ),
               ),
             ],
@@ -402,7 +412,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               icon: Icons.home_work,
               title: 'Total des propriétés',
               value: totalProperties,
-              color: green,
+              color: ahText,
               onTap: () => filterByType('Tous'),
             ),
 
@@ -434,7 +444,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               icon: Icons.check_circle_outline,
               title: 'Disponibles',
               value: countStatus('Disponible'),
-              color: green,
+              color: ahText,
               onTap: () => filterByStatus('Disponible'),
             ),
 
@@ -490,7 +500,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             value: ratio,
             minHeight: 12,
             color: color,
-            backgroundColor: beige,
+            backgroundColor: ahBg,
             borderRadius: BorderRadius.circular(10),
           ),
         ],
@@ -500,7 +510,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   Widget summaryCard(String title, List<Widget> children) {
     return Card(
-      color: Colors.white,
+      color: ahSurface,
 
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
 
@@ -522,14 +532,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   Widget transactionSummary() {
     return summaryCard('Répartition des transactions', [
-      progressLine('Ventes', totalSales, green),
+      progressLine('Ventes', totalSales, ahText),
       progressLine('Locations', totalRentals, gold),
     ]);
   }
 
   Widget statusSummary() {
     return summaryCard('Disponibilité des propriétés', [
-      progressLine('Disponibles', countStatus('Disponible'), green),
+      progressLine('Disponibles', countStatus('Disponible'), ahText),
 
       progressLine('Réservées', countStatus('Réservé'), Colors.orange),
 
@@ -558,8 +568,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   value: totalProperties == 0 ? 0.0 : count / totalProperties,
 
                   minHeight: 10,
-                  color: green,
-                  backgroundColor: beige,
+                  color: ahText,
+                  backgroundColor: ahBg,
 
                   borderRadius: BorderRadius.circular(10),
                 ),
@@ -570,10 +580,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               Text(
                 '$count',
 
-                style: const TextStyle(
-                  color: green,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(color: ahText, fontWeight: FontWeight.bold),
               ),
             ],
           ),
@@ -586,9 +593,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     return InputDecoration(
       labelText: label,
       filled: true,
-      fillColor: Colors.white,
+      fillColor: ahSurface,
 
-      prefixIcon: Icon(icon, color: green),
+      prefixIcon: Icon(icon, color: ahText),
 
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)),
     );
@@ -678,10 +685,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       label: Text(title),
       selected: selected,
       selectedColor: green,
-      backgroundColor: Colors.white,
+      backgroundColor: ahSurface,
       showCheckmark: false,
 
-      labelStyle: TextStyle(color: selected ? gold : green),
+      labelStyle: TextStyle(color: selected ? gold : ahText),
 
       onSelected: (_) {
         setState(() {
@@ -716,7 +723,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     final status = property['status'] ?? 'Disponible';
 
     return Card(
-      color: Colors.white,
+      color: ahSurface,
       margin: const EdgeInsets.only(bottom: 15),
 
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
@@ -743,9 +750,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       return Container(
                         width: 100,
                         height: 115,
-                        color: beige,
+                        color: ahBg,
 
-                        child: const Icon(Icons.home, color: green),
+                        child: Icon(Icons.home, color: ahText),
                       );
                     },
                   ),
@@ -761,10 +768,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       Text(
                         property['reference'] ?? '',
 
-                        style: const TextStyle(
-                          color: Colors.grey,
-                          fontSize: 12,
-                        ),
+                        style: TextStyle(color: ahMuted, fontSize: 12),
                       ),
 
                       const SizedBox(height: 5),
@@ -772,8 +776,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       Text(
                         property['name'] ?? '',
 
-                        style: const TextStyle(
-                          color: green,
+                        style: TextStyle(
+                          color: ahText,
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
                         ),
@@ -788,8 +792,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       Text(
                         property['price'] ?? '',
 
-                        style: const TextStyle(
-                          color: green,
+                        style: TextStyle(
+                          color: ahText,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -821,7 +825,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
                   label: const Text('Consulter'),
 
-                  style: OutlinedButton.styleFrom(foregroundColor: green),
+                  style: OutlinedButton.styleFrom(foregroundColor: ahText),
                 ),
 
                 ElevatedButton.icon(
@@ -846,7 +850,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   Widget accessDenied() {
     return Scaffold(
-      backgroundColor: beige,
+      backgroundColor: ahBg,
 
       appBar: AppBar(
         title: const Text('Accès refusé'),
@@ -889,7 +893,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     final results = filteredProperties;
 
     return Scaffold(
-      backgroundColor: beige,
+      backgroundColor: ahBg,
 
       appBar: AppBar(
         title: const Text('Tableau de bord'),
@@ -983,8 +987,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     label: const Text('Consulter les utilisateurs'),
 
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: green,
-                      backgroundColor: Colors.white,
+                      foregroundColor: ahText,
+                      backgroundColor: ahSurface,
                       padding: const EdgeInsets.all(20),
                     ),
                   ),
@@ -1002,8 +1006,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   Text(
                     '${results.length} propriétés trouvées',
 
-                    style: const TextStyle(
-                      color: green,
+                    style: TextStyle(
+                      color: ahText,
                       fontWeight: FontWeight.bold,
                     ),
                   ),

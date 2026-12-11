@@ -12,6 +12,19 @@ class FavoritesScreen extends StatefulWidget {
 }
 
 class _FavoritesScreenState extends State<FavoritesScreen> {
+  bool get ahDark => Theme.of(context).brightness == Brightness.dark;
+
+  Color get ahBg => ahDark ? const Color(0xFF121C18) : beige;
+
+  Color get ahText => ahDark ? gold : green;
+
+  Color get ahSurface => ahDark ? const Color(0xFF20332A) : Colors.white;
+
+  Color get ahMuted => ahDark ? Colors.white70 : Colors.grey.shade700;
+
+  Color ahStatus(Color color) =>
+      ahDark ? Color.lerp(color, Colors.white, 0.55)! : color;
+
   static const green = Color(0xFF12372A);
   static const gold = Color(0xFFD4AF37);
   static const beige = Color(0xFFF5EFE6);
@@ -173,8 +186,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             Container(
               padding: const EdgeInsets.all(30),
 
-              decoration: const BoxDecoration(
-                color: Colors.white,
+              decoration: BoxDecoration(
+                color: ahSurface,
                 shape: BoxShape.circle,
               ),
 
@@ -183,7 +196,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
             const SizedBox(height: 30),
 
-            const Text(
+            Text(
               'Aucun favori pour le moment',
 
               textAlign: TextAlign.center,
@@ -191,20 +204,20 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
               style: TextStyle(
                 fontSize: 25,
                 fontWeight: FontWeight.bold,
-                color: green,
+                color: ahText,
               ),
             ),
 
             const SizedBox(height: 15),
 
-            const Text(
+            Text(
               'Retrouvez ici toutes les propriétés '
               'que vous aimez. Ajoutez un bien à vos '
               'favoris en cliquant sur le cœur.',
 
               textAlign: TextAlign.center,
 
-              style: TextStyle(fontSize: 16, color: Colors.grey, height: 1.6),
+              style: TextStyle(fontSize: 16, color: ahMuted, height: 1.6),
             ),
 
             const SizedBox(height: 30),
@@ -264,7 +277,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       mainAxisSize: MainAxisSize.min,
 
       children: [
-        Icon(icon, color: green, size: 20),
+        Icon(icon, color: ahText, size: 20),
 
         const SizedBox(width: 5),
 
@@ -279,7 +292,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     final available = status == 'Disponible';
 
     return Card(
-      color: Colors.white,
+      color: ahSurface,
       elevation: 3,
 
       margin: const EdgeInsets.only(bottom: 25),
@@ -313,13 +326,13 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                     errorBuilder: (context, error, stack) {
                       return Container(
                         height: 250,
-                        color: beige,
+                        color: ahBg,
 
-                        child: const Center(
+                        child: Center(
                           child: Icon(
                             Icons.home_work_outlined,
                             size: 70,
-                            color: green,
+                            color: ahText,
                           ),
                         ),
                       );
@@ -360,7 +373,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                 right: 15,
 
                 child: CircleAvatar(
-                  backgroundColor: Colors.white,
+                  backgroundColor: ahSurface,
                   radius: 24,
 
                   child: IconButton(
@@ -388,10 +401,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                   "${property['reference']} • "
                   "${property['category']}",
 
-                  style: const TextStyle(
-                    color: Colors.grey,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(color: ahMuted, fontWeight: FontWeight.bold),
                 ),
 
                 const SizedBox(height: 10),
@@ -399,9 +409,9 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                 Text(
                   property['price'] ?? '',
 
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 27,
-                    color: green,
+                    color: ahText,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -421,7 +431,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
                 Row(
                   children: [
-                    const Icon(Icons.location_on_outlined, color: green),
+                    Icon(Icons.location_on_outlined, color: ahText),
 
                     const SizedBox(width: 5),
 
@@ -465,14 +475,17 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                     padding: const EdgeInsets.all(15),
 
                     decoration: BoxDecoration(
-                      color: beige,
+                      color: ahBg,
 
                       borderRadius: BorderRadius.circular(12),
                     ),
 
                     child: Row(
                       children: [
-                        Icon(Icons.info_outline, color: statusColor(status)),
+                        Icon(
+                          Icons.info_outline,
+                          color: ahStatus(statusColor(status)),
+                        ),
 
                         const SizedBox(width: 10),
 
@@ -485,7 +498,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                                 : 'Cette propriété est indisponible.',
 
                             style: TextStyle(
-                              color: statusColor(status),
+                              color: ahStatus(statusColor(status)),
                               fontWeight: FontWeight.bold,
                             ),
                           ),
@@ -532,10 +545,10 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       decoration: InputDecoration(
         labelText: 'Disponibilité',
 
-        prefixIcon: const Icon(Icons.fact_check_outlined, color: green),
+        prefixIcon: Icon(Icons.fact_check_outlined, color: ahText),
 
         filled: true,
-        fillColor: Colors.white,
+        fillColor: ahSurface,
 
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)),
       ),
@@ -649,7 +662,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
       child: Column(
         children: [
-          const Icon(Icons.search_off, color: green, size: 65),
+          Icon(Icons.search_off, color: ahText, size: 65),
 
           const SizedBox(height: 15),
 
@@ -691,12 +704,12 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           padding: const EdgeInsets.all(24),
 
           children: [
-            const Text(
+            Text(
               'Vos propriétés préférées',
 
               style: TextStyle(
                 fontSize: 28,
-                color: green,
+                color: ahText,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -714,7 +727,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             Text(
               '${filtered.length} propriété(s)',
 
-              style: const TextStyle(color: green, fontWeight: FontWeight.bold),
+              style: TextStyle(color: ahText, fontWeight: FontWeight.bold),
             ),
 
             const SizedBox(height: 20),
@@ -738,7 +751,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
         final properties = favoriteProperties;
 
         return Scaffold(
-          backgroundColor: beige,
+          backgroundColor: ahBg,
 
           appBar: AppBar(
             backgroundColor: green,
@@ -767,7 +780,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           ),
 
           body: isLoading
-              ? const Center(child: CircularProgressIndicator(color: green))
+              ? Center(child: CircularProgressIndicator(color: ahText))
               : loadFailed
               ? Center(
                   child: Column(

@@ -13,6 +13,19 @@ class BookingScreen extends StatefulWidget {
 }
 
 class _BookingScreenState extends State<BookingScreen> {
+  bool get ahDark => Theme.of(context).brightness == Brightness.dark;
+
+  Color get ahBg => ahDark ? const Color(0xFF121C18) : beige;
+
+  Color get ahText => ahDark ? gold : green;
+
+  Color get ahSurface => ahDark ? const Color(0xFF20332A) : Colors.white;
+
+  Color get ahMuted => ahDark ? Colors.white70 : Colors.grey.shade700;
+
+  Color ahStatus(Color color) =>
+      ahDark ? Color.lerp(color, Colors.white, 0.55)! : color;
+
   static const green = Color(0xFF12372A);
   static const gold = Color(0xFFD4AF37);
   static const beige = Color(0xFFF5EFE6);
@@ -202,10 +215,10 @@ class _BookingScreenState extends State<BookingScreen> {
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: green,
-              onPrimary: gold,
-              surface: beige,
+            colorScheme: Theme.of(context).colorScheme.copyWith(
+              primary: ahText,
+              onPrimary: ahDark ? green : gold,
+              surface: ahBg,
             ),
           ),
           child: child!,
@@ -300,9 +313,9 @@ class _BookingScreenState extends State<BookingScreen> {
         barrierDismissible: false,
 
         builder: (dialogContext) => AlertDialog(
-          backgroundColor: beige,
+          backgroundColor: ahBg,
 
-          icon: const Icon(Icons.check_circle, color: green, size: 75),
+          icon: Icon(Icons.check_circle, color: ahText, size: 75),
 
           title: const Text('Réservation confirmée !'),
 
@@ -342,7 +355,7 @@ class _BookingScreenState extends State<BookingScreen> {
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
 
-              child: const Text('Terminer', style: TextStyle(color: green)),
+              child: Text('Terminer', style: TextStyle(color: ahText)),
             ),
           ],
         ),
@@ -364,8 +377,8 @@ class _BookingScreenState extends State<BookingScreen> {
     return Text(
       title,
 
-      style: const TextStyle(
-        color: green,
+      style: TextStyle(
+        color: ahText,
         fontSize: 23,
         fontWeight: FontWeight.bold,
       ),
@@ -381,18 +394,18 @@ class _BookingScreenState extends State<BookingScreen> {
 
       selected: selected,
       selectedColor: green,
-      backgroundColor: Colors.white,
-      disabledColor: Colors.grey.shade300,
+      backgroundColor: ahSurface,
+      disabledColor: ahDark ? const Color(0xFF35433D) : Colors.grey.shade300,
       checkmarkColor: gold,
 
       padding: const EdgeInsets.all(12),
 
       labelStyle: TextStyle(
         color: !available
-            ? Colors.grey
+            ? ahMuted
             : selected
             ? gold
-            : green,
+            : ahText,
       ),
 
       onSelected: available && !isBooking
@@ -425,13 +438,13 @@ class _BookingScreenState extends State<BookingScreen> {
                 fit: BoxFit.cover,
 
                 errorBuilder: (context, error, stack) {
-                  return const SizedBox(
+                  return SizedBox(
                     height: 250,
                     child: Center(
                       child: Icon(
                         Icons.home_work_outlined,
                         size: 80,
-                        color: green,
+                        color: ahText,
                       ),
                     ),
                   );
@@ -473,26 +486,22 @@ class _BookingScreenState extends State<BookingScreen> {
         Text(
           property['name'] ?? '',
 
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 28,
             fontWeight: FontWeight.bold,
-            color: green,
+            color: ahText,
           ),
         ),
 
         const SizedBox(height: 10),
 
-        Text(
-          'Référence : $propertyId',
-
-          style: const TextStyle(color: Colors.grey),
-        ),
+        Text('Référence : $propertyId', style: TextStyle(color: ahMuted)),
 
         const SizedBox(height: 10),
 
         Row(
           children: [
-            const Icon(Icons.location_on_outlined, color: green),
+            Icon(Icons.location_on_outlined, color: ahText),
 
             const SizedBox(width: 5),
 
@@ -505,8 +514,8 @@ class _BookingScreenState extends State<BookingScreen> {
         Text(
           property['price'] ?? '',
 
-          style: const TextStyle(
-            color: green,
+          style: TextStyle(
+            color: ahText,
             fontSize: 25,
             fontWeight: FontWeight.bold,
           ),
@@ -520,16 +529,16 @@ class _BookingScreenState extends State<BookingScreen> {
       padding: const EdgeInsets.all(25),
 
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: ahSurface,
 
-        border: Border.all(color: statusColor, width: 2),
+        border: Border.all(color: ahStatus(statusColor), width: 2),
 
         borderRadius: BorderRadius.circular(20),
       ),
 
       child: Column(
         children: [
-          Icon(Icons.event_busy, size: 80, color: statusColor),
+          Icon(Icons.event_busy, size: 80, color: ahStatus(statusColor)),
 
           const SizedBox(height: 20),
 
@@ -539,7 +548,7 @@ class _BookingScreenState extends State<BookingScreen> {
             textAlign: TextAlign.center,
 
             style: TextStyle(
-              color: statusColor,
+              color: ahStatus(statusColor),
               fontSize: 24,
               fontWeight: FontWeight.bold,
             ),
@@ -583,10 +592,10 @@ class _BookingScreenState extends State<BookingScreen> {
 
         const SizedBox(height: 10),
 
-        const Text(
+        Text(
           'Créneaux fictifs de démonstration.',
 
-          style: TextStyle(color: Colors.grey),
+          style: TextStyle(color: ahMuted),
         ),
 
         const SizedBox(height: 25),
@@ -603,8 +612,8 @@ class _BookingScreenState extends State<BookingScreen> {
           label: Text(formattedDate),
 
           style: OutlinedButton.styleFrom(
-            foregroundColor: green,
-            backgroundColor: Colors.white,
+            foregroundColor: ahText,
+            backgroundColor: ahSurface,
             padding: const EdgeInsets.all(20),
 
             shape: RoundedRectangleBorder(
@@ -632,15 +641,15 @@ class _BookingScreenState extends State<BookingScreen> {
           runSpacing: 10,
 
           children: [
-            const Row(
+            Row(
               mainAxisSize: MainAxisSize.min,
 
               children: [
-                Icon(Icons.circle, color: green, size: 15),
+                Icon(Icons.circle, color: ahText, size: 15),
 
-                SizedBox(width: 8),
+                const SizedBox(width: 8),
 
-                Text('Disponible'),
+                const Text('Disponible'),
               ],
             ),
 
@@ -665,11 +674,11 @@ class _BookingScreenState extends State<BookingScreen> {
             padding: const EdgeInsets.all(20),
 
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: ahSurface,
 
               borderRadius: BorderRadius.circular(15),
 
-              border: Border.all(color: green),
+              border: Border.all(color: ahText),
             ),
 
             child: Column(
@@ -731,16 +740,16 @@ class _BookingScreenState extends State<BookingScreen> {
   }
 
   Widget loadingCard() {
-    return const Padding(
-      padding: EdgeInsets.all(30),
+    return Padding(
+      padding: const EdgeInsets.all(30),
 
       child: Column(
         children: [
-          CircularProgressIndicator(color: green),
+          CircularProgressIndicator(color: ahText),
 
-          SizedBox(height: 20),
+          const SizedBox(height: 20),
 
-          Text('Chargement des disponibilités...'),
+          const Text('Chargement des disponibilités...'),
         ],
       ),
     );
@@ -774,7 +783,7 @@ class _BookingScreenState extends State<BookingScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: beige,
+      backgroundColor: ahBg,
 
       appBar: AppBar(
         title: const Text('Réserver une visite'),
@@ -823,7 +832,7 @@ class _BookingScreenState extends State<BookingScreen> {
                 label: const Text('Retour au bien'),
 
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: green,
+                  foregroundColor: ahText,
                   padding: const EdgeInsets.all(18),
                 ),
               ),

@@ -12,6 +12,16 @@ class AddPropertyScreen extends StatefulWidget {
 }
 
 class _AddPropertyScreenState extends State<AddPropertyScreen> {
+  bool get ahDark => Theme.of(context).brightness == Brightness.dark;
+
+  Color get ahBg => ahDark ? const Color(0xFF121C18) : beige;
+
+  Color get ahText => ahDark ? gold : green;
+
+  Color get ahSurface => ahDark ? const Color(0xFF20332A) : Colors.white;
+
+  Color get ahMuted => ahDark ? Colors.white70 : Colors.grey.shade700;
+
   static const green = Color(0xFF12372A);
   static const gold = Color(0xFFD4AF37);
   static const beige = Color(0xFFF5EFE6);
@@ -98,9 +108,9 @@ class _AddPropertyScreenState extends State<AddPropertyScreen> {
         barrierDismissible: false,
 
         builder: (dialogContext) => AlertDialog(
-          backgroundColor: beige,
+          backgroundColor: ahBg,
 
-          icon: const Icon(Icons.check_circle, size: 80, color: green),
+          icon: Icon(Icons.check_circle, size: 80, color: ahText),
 
           title: const Text('Propriété ajoutée !', textAlign: TextAlign.center),
 
@@ -149,17 +159,17 @@ class _AddPropertyScreenState extends State<AddPropertyScreen> {
     return InputDecoration(
       labelText: title,
 
-      prefixIcon: Icon(icon, color: green),
+      prefixIcon: Icon(icon, color: ahText),
 
       filled: true,
-      fillColor: Colors.white,
+      fillColor: ahSurface,
 
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)),
 
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(15),
 
-        borderSide: const BorderSide(color: green, width: 2),
+        borderSide: BorderSide(color: ahText, width: 2),
       ),
     );
   }
@@ -171,8 +181,8 @@ class _AddPropertyScreenState extends State<AddPropertyScreen> {
       child: Text(
         title,
 
-        style: const TextStyle(
-          color: green,
+        style: TextStyle(
+          color: ahText,
           fontSize: 23,
           fontWeight: FontWeight.bold,
         ),
@@ -278,7 +288,7 @@ class _AddPropertyScreenState extends State<AddPropertyScreen> {
       context: context,
 
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: beige,
+        backgroundColor: ahBg,
 
         title: const Text('Choisir une photo'),
 
@@ -376,19 +386,19 @@ class _AddPropertyScreenState extends State<AddPropertyScreen> {
           label: const Text('Choisir une autre photo'),
 
           style: OutlinedButton.styleFrom(
-            foregroundColor: green,
+            foregroundColor: ahText,
             padding: const EdgeInsets.all(18),
           ),
         ),
 
         const SizedBox(height: 10),
 
-        const Text(
+        Text(
           'Photos illustratives disponibles dans le catalogue.',
 
           textAlign: TextAlign.center,
 
-          style: TextStyle(color: Colors.grey, fontSize: 13),
+          style: TextStyle(color: ahMuted, fontSize: 13),
         ),
       ],
     );
@@ -458,7 +468,7 @@ class _AddPropertyScreenState extends State<AddPropertyScreen> {
   Widget build(BuildContext context) {
     if (!AuthService.isAdmin) {
       return Scaffold(
-        backgroundColor: beige,
+        backgroundColor: ahBg,
 
         appBar: AppBar(
           title: const Text('Accès refusé'),
@@ -471,7 +481,7 @@ class _AddPropertyScreenState extends State<AddPropertyScreen> {
     }
 
     return Scaffold(
-      backgroundColor: beige,
+      backgroundColor: ahBg,
 
       appBar: AppBar(
         title: const Text('Ajouter une propriété'),
@@ -663,7 +673,7 @@ class _AddPropertyScreenState extends State<AddPropertyScreen> {
                   label: const Text('Annuler'),
 
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: green,
+                    foregroundColor: ahText,
                     padding: const EdgeInsets.all(18),
                   ),
                 ),

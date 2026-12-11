@@ -14,6 +14,19 @@ class MapScreen extends StatefulWidget {
 }
 
 class _MapScreenState extends State<MapScreen> {
+  bool get ahDark => Theme.of(context).brightness == Brightness.dark;
+
+  Color get ahBg => ahDark ? const Color(0xFF121C18) : beige;
+
+  Color get ahText => ahDark ? gold : green;
+
+  Color get ahSurface => ahDark ? const Color(0xFF20332A) : Colors.white;
+
+  Color get ahMuted => ahDark ? Colors.white70 : Colors.grey.shade700;
+
+  Color ahStatus(Color color) =>
+      ahDark ? Color.lerp(color, Colors.white, 0.55)! : color;
+
   static const green = Color(0xFF12372A);
   static const gold = Color(0xFFD4AF37);
   static const beige = Color(0xFFF5EFE6);
@@ -28,78 +41,78 @@ class _MapScreenState extends State<MapScreen> {
   bool mapReady = false;
 
   static final cityCenters = <String, LatLng>{
-    'Paris': LatLng(48.8566, 2.3522),
-    'Marseille': LatLng(43.2965, 5.3698),
-    'Lyon': LatLng(45.7640, 4.8357),
-    'Bordeaux': LatLng(44.8378, -0.5792),
-    'Nice': LatLng(43.7102, 7.2620),
-    'Toulouse': LatLng(43.6047, 1.4442),
-    'Lille': LatLng(50.6292, 3.0573),
-    'Nantes': LatLng(47.2184, -1.5536),
-    'Montpellier': LatLng(43.6108, 3.8767),
-    'Strasbourg': LatLng(48.5734, 7.7521),
+    'Paris': const LatLng(48.8566, 2.3522),
+    'Marseille': const LatLng(43.2965, 5.3698),
+    'Lyon': const LatLng(45.7640, 4.8357),
+    'Bordeaux': const LatLng(44.8378, -0.5792),
+    'Nice': const LatLng(43.7102, 7.2620),
+    'Toulouse': const LatLng(43.6047, 1.4442),
+    'Lille': const LatLng(50.6292, 3.0573),
+    'Nantes': const LatLng(47.2184, -1.5536),
+    'Montpellier': const LatLng(43.6108, 3.8767),
+    'Strasbourg': const LatLng(48.5734, 7.7521),
   };
 
   static final positions = <String, LatLng>{
-    'Paris|Montmartre': LatLng(48.8867, 2.3400),
-    'Paris|Le Marais': LatLng(48.8578, 2.3590),
-    'Paris|Passy': LatLng(48.8575, 2.2800),
-    'Paris|Bastille': LatLng(48.8533, 2.3692),
-    'Paris|Montparnasse': LatLng(48.8422, 2.3220),
+    'Paris|Montmartre': const LatLng(48.8867, 2.3400),
+    'Paris|Le Marais': const LatLng(48.8578, 2.3590),
+    'Paris|Passy': const LatLng(48.8575, 2.2800),
+    'Paris|Bastille': const LatLng(48.8533, 2.3692),
+    'Paris|Montparnasse': const LatLng(48.8422, 2.3220),
 
-    'Marseille|Vieux-Port': LatLng(43.2948, 5.3730),
-    'Marseille|Prado': LatLng(43.2690, 5.3880),
-    'Marseille|La Joliette': LatLng(43.3045, 5.3678),
-    'Marseille|Endoume': LatLng(43.2820, 5.3500),
-    'Marseille|Les Goudes': LatLng(43.2145, 5.3430),
+    'Marseille|Vieux-Port': const LatLng(43.2948, 5.3730),
+    'Marseille|Prado': const LatLng(43.2690, 5.3880),
+    'Marseille|La Joliette': const LatLng(43.3045, 5.3678),
+    'Marseille|Endoume': const LatLng(43.2820, 5.3500),
+    'Marseille|Les Goudes': const LatLng(43.2145, 5.3430),
 
-    'Lyon|Bellecour': LatLng(45.7578, 4.8320),
-    'Lyon|Croix-Rousse': LatLng(45.7745, 4.8320),
-    'Lyon|Confluence': LatLng(45.7395, 4.8155),
-    'Lyon|Part-Dieu': LatLng(45.7600, 4.8580),
-    'Lyon|Monplaisir': LatLng(45.7450, 4.8720),
+    'Lyon|Bellecour': const LatLng(45.7578, 4.8320),
+    'Lyon|Croix-Rousse': const LatLng(45.7745, 4.8320),
+    'Lyon|Confluence': const LatLng(45.7395, 4.8155),
+    'Lyon|Part-Dieu': const LatLng(45.7600, 4.8580),
+    'Lyon|Monplaisir': const LatLng(45.7450, 4.8720),
 
-    'Bordeaux|Caudéran': LatLng(44.8510, -0.6180),
-    'Bordeaux|Chartrons': LatLng(44.8535, -0.5730),
-    'Bordeaux|Bastide': LatLng(44.8420, -0.5520),
-    'Bordeaux|Saint-Michel': LatLng(44.8330, -0.5650),
-    'Bordeaux|Centre': LatLng(44.8405, -0.5750),
+    'Bordeaux|Caudéran': const LatLng(44.8510, -0.6180),
+    'Bordeaux|Chartrons': const LatLng(44.8535, -0.5730),
+    'Bordeaux|Bastide': const LatLng(44.8420, -0.5520),
+    'Bordeaux|Saint-Michel': const LatLng(44.8330, -0.5650),
+    'Bordeaux|Centre': const LatLng(44.8405, -0.5750),
 
-    'Nice|Cimiez': LatLng(43.7190, 7.2760),
-    'Nice|Vieux-Nice': LatLng(43.6960, 7.2760),
-    'Nice|Le Port': LatLng(43.6975, 7.2850),
-    'Nice|Fabron': LatLng(43.6890, 7.2250),
-    'Nice|Libération': LatLng(43.7105, 7.2610),
+    'Nice|Cimiez': const LatLng(43.7190, 7.2760),
+    'Nice|Vieux-Nice': const LatLng(43.6960, 7.2760),
+    'Nice|Le Port': const LatLng(43.6975, 7.2850),
+    'Nice|Fabron': const LatLng(43.6890, 7.2250),
+    'Nice|Libération': const LatLng(43.7105, 7.2610),
 
-    'Toulouse|Capitole': LatLng(43.6045, 1.4430),
-    'Toulouse|Carmes': LatLng(43.5975, 1.4440),
-    'Toulouse|Saint-Cyprien': LatLng(43.5990, 1.4280),
-    'Toulouse|Compans': LatLng(43.6110, 1.4350),
-    'Toulouse|Minimes': LatLng(43.6210, 1.4350),
+    'Toulouse|Capitole': const LatLng(43.6045, 1.4430),
+    'Toulouse|Carmes': const LatLng(43.5975, 1.4440),
+    'Toulouse|Saint-Cyprien': const LatLng(43.5990, 1.4280),
+    'Toulouse|Compans': const LatLng(43.6110, 1.4350),
+    'Toulouse|Minimes': const LatLng(43.6210, 1.4350),
 
-    'Lille|Vieux-Lille': LatLng(50.6420, 3.0630),
-    'Lille|Vauban': LatLng(50.6310, 3.0410),
-    'Lille|Wazemmes': LatLng(50.6250, 3.0500),
-    'Lille|Centre': LatLng(50.6340, 3.0640),
-    'Lille|Fives': LatLng(50.6310, 3.0910),
+    'Lille|Vieux-Lille': const LatLng(50.6420, 3.0630),
+    'Lille|Vauban': const LatLng(50.6310, 3.0410),
+    'Lille|Wazemmes': const LatLng(50.6250, 3.0500),
+    'Lille|Centre': const LatLng(50.6340, 3.0640),
+    'Lille|Fives': const LatLng(50.6310, 3.0910),
 
-    'Nantes|Centre': LatLng(47.2150, -1.5560),
-    'Nantes|Île de Nantes': LatLng(47.2050, -1.5500),
-    'Nantes|Doulon': LatLng(47.2280, -1.5120),
-    'Nantes|Chantenay': LatLng(47.2020, -1.5900),
-    'Nantes|Erdre': LatLng(47.2510, -1.5350),
+    'Nantes|Centre': const LatLng(47.2150, -1.5560),
+    'Nantes|Île de Nantes': const LatLng(47.2050, -1.5500),
+    'Nantes|Doulon': const LatLng(47.2280, -1.5120),
+    'Nantes|Chantenay': const LatLng(47.2020, -1.5900),
+    'Nantes|Erdre': const LatLng(47.2510, -1.5350),
 
-    'Montpellier|Antigone': LatLng(43.6080, 3.8900),
-    'Montpellier|Écusson': LatLng(43.6110, 3.8760),
-    'Montpellier|Port Marianne': LatLng(43.6010, 3.9000),
-    'Montpellier|Beaux-Arts': LatLng(43.6190, 3.8820),
-    'Montpellier|Aiguelongue': LatLng(43.6290, 3.8790),
+    'Montpellier|Antigone': const LatLng(43.6080, 3.8900),
+    'Montpellier|Écusson': const LatLng(43.6110, 3.8760),
+    'Montpellier|Port Marianne': const LatLng(43.6010, 3.9000),
+    'Montpellier|Beaux-Arts': const LatLng(43.6190, 3.8820),
+    'Montpellier|Aiguelongue': const LatLng(43.6290, 3.8790),
 
-    'Strasbourg|Orangerie': LatLng(48.5920, 7.7730),
-    'Strasbourg|Krutenau': LatLng(48.5790, 7.7560),
-    'Strasbourg|Neudorf': LatLng(48.5650, 7.7580),
-    'Strasbourg|Robertsau': LatLng(48.6090, 7.7880),
-    'Strasbourg|Centre': LatLng(48.5830, 7.7460),
+    'Strasbourg|Orangerie': const LatLng(48.5920, 7.7730),
+    'Strasbourg|Krutenau': const LatLng(48.5790, 7.7560),
+    'Strasbourg|Neudorf': const LatLng(48.5650, 7.7580),
+    'Strasbourg|Robertsau': const LatLng(48.6090, 7.7880),
+    'Strasbourg|Centre': const LatLng(48.5830, 7.7460),
   };
 
   List<String> get statuses => [
@@ -181,7 +194,7 @@ class _MapScreenState extends State<MapScreen> {
     if (!mapReady) return;
 
     if (selectedCity == 'Toutes les villes') {
-      mapController.move(LatLng(46.6034, 1.8883), 5.7);
+      mapController.move(const LatLng(46.6034, 1.8883), 5.7);
     } else {
       final center = cityCenters[selectedCity];
 
@@ -236,7 +249,7 @@ class _MapScreenState extends State<MapScreen> {
     final property = await showModalBottomSheet<Map<String, String>>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: beige,
+      backgroundColor: ahBg,
 
       constraints: const BoxConstraints(maxWidth: 750),
 
@@ -259,8 +272,8 @@ class _MapScreenState extends State<MapScreen> {
                       child: Text(
                         '${group.length} propriété(s)',
 
-                        style: const TextStyle(
-                          color: green,
+                        style: TextStyle(
+                          color: ahText,
                           fontSize: 24,
                           fontWeight: FontWeight.bold,
                         ),
@@ -287,7 +300,7 @@ class _MapScreenState extends State<MapScreen> {
                     final status = property['status'] ?? 'Disponible';
 
                     return Card(
-                      color: Colors.white,
+                      color: ahSurface,
 
                       margin: const EdgeInsets.only(bottom: 15),
 
@@ -304,10 +317,10 @@ class _MapScreenState extends State<MapScreen> {
                             fit: BoxFit.cover,
 
                             errorBuilder: (context, error, stack) {
-                              return const SizedBox(
+                              return SizedBox(
                                 width: 85,
 
-                                child: Icon(Icons.home, color: green),
+                                child: Icon(Icons.home, color: ahText),
                               );
                             },
                           ),
@@ -316,8 +329,8 @@ class _MapScreenState extends State<MapScreen> {
                         title: Text(
                           property['price'] ?? '',
 
-                          style: const TextStyle(
-                            color: green,
+                          style: TextStyle(
+                            color: ahText,
                             fontWeight: FontWeight.bold,
                             fontSize: 18,
                           ),
@@ -338,9 +351,9 @@ class _MapScreenState extends State<MapScreen> {
                           ],
                         ),
 
-                        trailing: const Icon(
+                        trailing: Icon(
                           Icons.arrow_forward_ios,
-                          color: green,
+                          color: ahText,
                           size: 16,
                         ),
 
@@ -473,9 +486,9 @@ class _MapScreenState extends State<MapScreen> {
         },
 
         style: ElevatedButton.styleFrom(
-          backgroundColor: selected ? green : Colors.white,
+          backgroundColor: selected ? green : ahSurface,
 
-          foregroundColor: selected ? gold : green,
+          foregroundColor: selected ? gold : ahText,
 
           padding: const EdgeInsets.all(14),
         ),
@@ -487,7 +500,7 @@ class _MapScreenState extends State<MapScreen> {
 
   Widget zoomButton(IconData icon, String tooltip, VoidCallback onPressed) {
     return Material(
-      color: Colors.white,
+      color: ahSurface,
       elevation: 4,
 
       borderRadius: BorderRadius.circular(12),
@@ -495,7 +508,7 @@ class _MapScreenState extends State<MapScreen> {
       child: IconButton(
         tooltip: tooltip,
         onPressed: onPressed,
-        icon: Icon(icon, color: green),
+        icon: Icon(icon, color: ahText),
       ),
     );
   }
@@ -503,9 +516,9 @@ class _MapScreenState extends State<MapScreen> {
   InputDecoration filterDecoration(String label, IconData icon) {
     return InputDecoration(
       labelText: label,
-      prefixIcon: Icon(icon, color: green),
+      prefixIcon: Icon(icon, color: ahText),
       filled: true,
-      fillColor: Colors.white,
+      fillColor: ahSurface,
 
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)),
     );
@@ -516,7 +529,7 @@ class _MapScreenState extends State<MapScreen> {
       mainAxisSize: MainAxisSize.min,
 
       children: [
-        Icon(Icons.circle, size: 12, color: color),
+        Icon(Icons.circle, size: 12, color: ahStatus(color)),
 
         const SizedBox(width: 5),
 
@@ -552,11 +565,11 @@ class _MapScreenState extends State<MapScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
 
         children: [
-          const Text(
+          Text(
             'Explorez nos propriétés',
 
             style: TextStyle(
-              color: green,
+              color: ahText,
               fontSize: 25,
               fontWeight: FontWeight.bold,
             ),
@@ -626,7 +639,7 @@ class _MapScreenState extends State<MapScreen> {
           Text(
             '${filteredProperties.length} propriétés',
 
-            style: const TextStyle(color: green, fontWeight: FontWeight.bold),
+            style: TextStyle(color: ahText, fontWeight: FontWeight.bold),
           ),
 
           const SizedBox(height: 10),
@@ -635,11 +648,11 @@ class _MapScreenState extends State<MapScreen> {
 
           const SizedBox(height: 8),
 
-          const Text(
+          Text(
             'Positions indicatives. Sélectionnez une '
             'ville pour explorer ses quartiers.',
 
-            style: TextStyle(color: Colors.grey, fontSize: 12),
+            style: TextStyle(color: ahMuted, fontSize: 12),
           ),
         ],
       ),
@@ -655,7 +668,7 @@ class _MapScreenState extends State<MapScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: beige,
+      backgroundColor: ahBg,
 
       appBar: AppBar(
         title: const Text('Carte des propriétés'),
@@ -690,7 +703,7 @@ class _MapScreenState extends State<MapScreen> {
                       mapController: mapController,
 
                       options: MapOptions(
-                        initialCenter: LatLng(46.6034, 1.8883),
+                        initialCenter: const LatLng(46.6034, 1.8883),
 
                         initialZoom: 5.7,
                         minZoom: 4,
@@ -720,18 +733,14 @@ class _MapScreenState extends State<MapScreen> {
                         right: 75,
 
                         child: Card(
-                          color: Colors.white,
+                          color: ahSurface,
 
                           child: Padding(
                             padding: const EdgeInsets.all(15),
 
                             child: Column(
                               children: [
-                                const Icon(
-                                  Icons.search_off,
-                                  color: green,
-                                  size: 35,
-                                ),
+                                Icon(Icons.search_off, color: ahText, size: 35),
 
                                 const SizedBox(height: 8),
 
@@ -787,7 +796,7 @@ class _MapScreenState extends State<MapScreen> {
                       right: 0,
 
                       child: Material(
-                        color: Colors.white,
+                        color: ahSurface,
 
                         child: InkWell(
                           onTap: () {
@@ -797,13 +806,13 @@ class _MapScreenState extends State<MapScreen> {
                             );
                           },
 
-                          child: const Padding(
-                            padding: EdgeInsets.all(6),
+                          child: Padding(
+                            padding: const EdgeInsets.all(6),
 
                             child: Text(
                               '© OpenStreetMap contributors',
 
-                              style: TextStyle(fontSize: 11, color: green),
+                              style: TextStyle(fontSize: 11, color: ahText),
                             ),
                           ),
                         ),

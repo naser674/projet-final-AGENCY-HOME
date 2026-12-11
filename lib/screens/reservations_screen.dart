@@ -13,6 +13,19 @@ class ReservationsScreen extends StatefulWidget {
 }
 
 class _ReservationsScreenState extends State<ReservationsScreen> {
+  bool get ahDark => Theme.of(context).brightness == Brightness.dark;
+
+  Color get ahBg => ahDark ? const Color(0xFF121C18) : beige;
+
+  Color get ahText => ahDark ? gold : green;
+
+  Color get ahSurface => ahDark ? const Color(0xFF20332A) : Colors.white;
+
+  Color get ahMuted => ahDark ? Colors.white70 : Colors.grey.shade700;
+
+  Color ahStatus(Color color) =>
+      ahDark ? Color.lerp(color, Colors.white, 0.55)! : color;
+
   static const green = Color(0xFF12372A);
   static const gold = Color(0xFFD4AF37);
   static const beige = Color(0xFFF5EFE6);
@@ -151,7 +164,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: beige,
+        backgroundColor: ahBg,
 
         title: const Text('Annuler la visite ?'),
 
@@ -258,11 +271,11 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
       label: Text(title),
       selected: selected,
       selectedColor: green,
-      backgroundColor: Colors.white,
+      backgroundColor: ahSurface,
       checkmarkColor: gold,
 
       labelStyle: TextStyle(
-        color: selected ? gold : green,
+        color: selected ? gold : ahText,
         fontWeight: FontWeight.bold,
       ),
 
@@ -280,7 +293,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
 
       child: Row(
         children: [
-          Icon(icon, color: green),
+          Icon(icon, color: ahText),
           const SizedBox(width: 12),
 
           Text(
@@ -316,13 +329,13 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
   }
 
   Widget warningCard(String status) {
-    final color = statusColor(status);
+    final color = ahStatus(statusColor(status));
 
     return Container(
       padding: const EdgeInsets.all(18),
 
       decoration: BoxDecoration(
-        color: beige,
+        color: ahBg,
         border: Border.all(color: color),
         borderRadius: BorderRadius.circular(15),
       ),
@@ -382,7 +395,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
         : green;
 
     return Card(
-      color: Colors.white,
+      color: ahSurface,
       elevation: 4,
 
       margin: const EdgeInsets.only(bottom: 25),
@@ -404,14 +417,14 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                 fit: BoxFit.cover,
 
                 errorBuilder: (context, error, stack) {
-                  return const SizedBox(
+                  return SizedBox(
                     height: 240,
 
                     child: Center(
                       child: Icon(
                         Icons.home_work_outlined,
                         size: 80,
-                        color: green,
+                        color: ahText,
                       ),
                     ),
                   );
@@ -443,8 +456,8 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                 Text(
                   reservation['name'] ?? '',
 
-                  style: const TextStyle(
-                    color: green,
+                  style: TextStyle(
+                    color: ahText,
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
                   ),
@@ -454,7 +467,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
 
                 Row(
                   children: [
-                    const Icon(Icons.location_on_outlined, color: green),
+                    Icon(Icons.location_on_outlined, color: ahText),
 
                     const SizedBox(width: 5),
 
@@ -467,8 +480,8 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                 Text(
                   reservation['price'] ?? '',
 
-                  style: const TextStyle(
-                    color: green,
+                  style: TextStyle(
+                    color: ahText,
                     fontSize: 25,
                     fontWeight: FontWeight.bold,
                   ),
@@ -649,7 +662,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
 
           const SizedBox(height: 25),
 
-          const Text(
+          Text(
             'Aucune réservation',
 
             textAlign: TextAlign.center,
@@ -657,7 +670,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
             style: TextStyle(
               fontSize: 25,
               fontWeight: FontWeight.bold,
-              color: green,
+              color: ahText,
             ),
           ),
 
@@ -672,7 +685,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
 
             textAlign: TextAlign.center,
 
-            style: const TextStyle(fontSize: 16, color: Colors.grey),
+            style: TextStyle(fontSize: 16, color: ahMuted),
           ),
 
           const SizedBox(height: 25),
@@ -706,13 +719,13 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
           padding: const EdgeInsets.all(24),
 
           children: [
-            const Text(
+            Text(
               'Vos visites immobilières',
 
               style: TextStyle(
                 fontSize: 30,
                 fontWeight: FontWeight.bold,
-                color: green,
+                color: ahText,
               ),
             ),
 
@@ -740,11 +753,11 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
 
             const SizedBox(height: 25),
 
-            const Text(
+            Text(
               'Réservations de démonstration '
               'enregistrées sur cet appareil.',
 
-              style: TextStyle(color: Colors.grey),
+              style: TextStyle(color: ahMuted),
             ),
 
             const SizedBox(height: 15),
@@ -752,7 +765,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
             Text(
               '${filtered.length} réservation(s)',
 
-              style: const TextStyle(color: green, fontWeight: FontWeight.bold),
+              style: TextStyle(color: ahText, fontWeight: FontWeight.bold),
             ),
 
             const SizedBox(height: 20),
@@ -770,7 +783,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: beige,
+      backgroundColor: ahBg,
 
       appBar: AppBar(
         title: const Text('Mes réservations'),
@@ -789,7 +802,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
       ),
 
       body: isLoading
-          ? const Center(child: CircularProgressIndicator(color: green))
+          ? Center(child: CircularProgressIndicator(color: ahText))
           : hasError
           ? Center(
               child: Column(

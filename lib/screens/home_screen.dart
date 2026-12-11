@@ -34,6 +34,16 @@ class _HomeScreenState extends State<HomeScreen> {
   String selectedCity = 'Toutes les villes';
   String selectedStatus = 'Tous';
 
+  bool get isDark => Theme.of(context).brightness == Brightness.dark;
+
+  Color get background => isDark ? const Color(0xFF121C18) : beige;
+
+  Color get cardColor => isDark ? const Color(0xFF20332A) : Colors.white;
+
+  Color get textColor => isDark ? gold : green;
+
+  Color get secondaryColor => isDark ? Colors.white70 : Colors.grey.shade700;
+
   @override
   void initState() {
     super.initState();
@@ -52,9 +62,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
       if (!mounted) return;
 
-      setState(() {
-        favoritesReady = true;
-      });
+      setState(() => favoritesReady = true);
     } catch (_) {
       if (!mounted) return;
 
@@ -72,9 +80,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     final id = property['id']!;
 
-    setState(() {
-      savingFavorite = true;
-    });
+    setState(() => savingFavorite = true);
 
     try {
       await favoritesService.toggleFavorite(id);
@@ -88,9 +94,13 @@ class _HomeScreenState extends State<HomeScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: green,
+
           duration: const Duration(seconds: 2),
+
           content: Text(
             added ? 'Bien ajouté aux favoris' : 'Bien retiré des favoris',
+
+            style: const TextStyle(color: Colors.white),
           ),
         ),
       );
@@ -102,11 +112,13 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     } finally {
       if (mounted) {
-        setState(() {
-          savingFavorite = false;
-        });
+        setState(() => savingFavorite = false);
       }
     }
+  }
+
+  void openScreen(Widget screen) {
+    Navigator.push(context, MaterialPageRoute(builder: (context) => screen));
   }
 
   Future<void> openProfile() async {
@@ -121,42 +133,23 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void openMap() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const MapScreen()),
-    );
+    openScreen(const MapScreen());
   }
 
   void openFavorites() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const FavoritesScreen()),
-    );
+    openScreen(const FavoritesScreen());
   }
 
   void openReservations() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const ReservationsScreen()),
-    );
+    openScreen(const ReservationsScreen());
   }
 
   void openSearch() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => SearchScreen(properties: properties),
-      ),
-    );
+    openScreen(SearchScreen(properties: properties));
   }
 
   void openDetails(Map<String, String> property) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => DetailsScreen(property: property),
-      ),
-    );
+    openScreen(DetailsScreen(property: property));
   }
 
   void scrollToTop() {
@@ -200,6 +193,24 @@ class _HomeScreenState extends State<HomeScreen> {
 
       default:
         return green;
+    }
+  }
+
+  Color statusTextColor(String status) {
+    if (!isDark) return statusColor(status);
+
+    switch (status) {
+      case 'Vendu':
+        return Colors.red.shade200;
+
+      case 'Déjà loué':
+        return Colors.blue.shade200;
+
+      case 'Réservé':
+        return Colors.orange.shade200;
+
+      default:
+        return Colors.green.shade200;
     }
   }
 
@@ -273,9 +284,11 @@ class _HomeScreenState extends State<HomeScreen> {
       mainAxisSize: MainAxisSize.min,
 
       children: [
-        Icon(icon, color: green, size: 20),
+        Icon(icon, color: textColor, size: 20),
+
         const SizedBox(width: 5),
-        Text(value),
+
+        Text(value, style: TextStyle(color: secondaryColor)),
       ],
     );
   }
@@ -288,7 +301,7 @@ class _HomeScreenState extends State<HomeScreen> {
         final isFavorite = favoritesService.isFavorite(property['id']!);
 
         return CircleAvatar(
-          backgroundColor: Colors.white,
+          backgroundColor: cardColor,
           radius: 24,
 
           child: IconButton(
@@ -301,13 +314,48 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: Icon(
               isFavorite ? Icons.favorite : Icons.favorite_border,
 
-              color: isFavorite ? Colors.red : green,
+              color: isFavorite ? Colors.redAccent : textColor,
 
               size: 27,
             ),
           ),
         );
       },
+    );
+  }
+
+  Widget unavailableMessage(String status) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(15),
+
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(12),
+      ),
+
+      child: Row(
+        children: [
+          Icon(Icons.info_outline, color: statusTextColor(status)),
+
+          const SizedBox(width: 10),
+
+          Expanded(
+            child: Text(
+              status == 'Vendu'
+                  ? 'Cette propriété est vendue.'
+                  : status == 'Déjà loué'
+                  ? 'Cette propriété est déjà louée.'
+                  : 'Cette propriété est indisponible.',
+
+              style: TextStyle(
+                color: statusTextColor(status),
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -318,8 +366,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Card(
       margin: const EdgeInsets.only(bottom: 25),
-      elevation: 5,
-      color: Colors.white,
+      elevation: isDark ? 2 : 5,
+      color: cardColor,
       clipBehavior: Clip.antiAlias,
 
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
@@ -349,13 +397,13 @@ class _HomeScreenState extends State<HomeScreen> {
                     errorBuilder: (context, error, stack) {
                       return Container(
                         height: 280,
-                        color: beige,
+                        color: background,
 
-                        child: const Center(
+                        child: Center(
                           child: Icon(
                             Icons.home_work_outlined,
                             size: 80,
-                            color: green,
+                            color: textColor,
                           ),
                         ),
                       );
@@ -406,8 +454,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 Text(
                   property['category'] ?? '',
 
-                  style: const TextStyle(
-                    color: Colors.grey,
+                  style: TextStyle(
+                    color: secondaryColor,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -417,8 +465,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 Text(
                   property['price']!,
 
-                  style: const TextStyle(
-                    color: green,
+                  style: TextStyle(
+                    color: textColor,
                     fontSize: 28,
                     fontWeight: FontWeight.bold,
                   ),
@@ -429,7 +477,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 Text(
                   property['name']!,
 
-                  style: const TextStyle(
+                  style: TextStyle(
+                    color: isDark ? Colors.white : green,
+
                     fontSize: 21,
                     fontWeight: FontWeight.bold,
                   ),
@@ -439,15 +489,21 @@ class _HomeScreenState extends State<HomeScreen> {
 
                 Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.location_on_outlined,
-                      color: green,
+                      color: textColor,
                       size: 20,
                     ),
 
                     const SizedBox(width: 5),
 
-                    Expanded(child: Text(property['city']!)),
+                    Expanded(
+                      child: Text(
+                        property['city']!,
+
+                        style: TextStyle(color: secondaryColor),
+                      ),
+                    ),
                   ],
                 ),
 
@@ -476,39 +532,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
                 if (!available) ...[
                   const SizedBox(height: 20),
-
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(15),
-
-                    decoration: BoxDecoration(
-                      color: beige,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-
-                    child: Row(
-                      children: [
-                        Icon(Icons.info_outline, color: statusColor(status)),
-
-                        const SizedBox(width: 10),
-
-                        Expanded(
-                          child: Text(
-                            status == 'Vendu'
-                                ? 'Cette propriété est vendue.'
-                                : status == 'Déjà loué'
-                                ? 'Cette propriété est déjà louée.'
-                                : 'Cette propriété est indisponible.',
-
-                            style: TextStyle(
-                              color: statusColor(status),
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  unavailableMessage(status),
                 ],
 
                 const SizedBox(height: 20),
@@ -524,8 +548,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     label: const Text('Voir les détails'),
 
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: green,
-                      foregroundColor: gold,
+                      backgroundColor: isDark ? gold : green,
+
+                      foregroundColor: isDark ? green : gold,
+
                       padding: const EdgeInsets.all(18),
 
                       shape: RoundedRectangleBorder(
@@ -560,7 +586,7 @@ class _HomeScreenState extends State<HomeScreen> {
             backgroundColor: Colors.red,
             textColor: Colors.white,
 
-            child: const Icon(Icons.favorite_border, color: green, size: 27),
+            child: Icon(Icons.favorite_border, color: textColor, size: 27),
           ),
         );
       },
@@ -576,14 +602,14 @@ class _HomeScreenState extends State<HomeScreen> {
         onPressed: openProfile,
 
         icon: CircleAvatar(
-          backgroundColor: green,
+          backgroundColor: isDark ? gold : green,
           radius: 20,
 
           child: Text(
             initials,
 
-            style: const TextStyle(
-              color: gold,
+            style: TextStyle(
+              color: isDark ? green : gold,
               fontSize: 14,
               fontWeight: FontWeight.bold,
             ),
@@ -646,9 +672,7 @@ class _HomeScreenState extends State<HomeScreen> {
             navigationButton(
               Icons.favorite_border,
               'Favoris',
-
               favoritesReady && !savingFavorite ? openFavorites : null,
-
               false,
             ),
 
@@ -683,11 +707,11 @@ class _HomeScreenState extends State<HomeScreen> {
       label: Text(title, style: const TextStyle(fontSize: 16)),
 
       style: OutlinedButton.styleFrom(
-        backgroundColor: Colors.white,
-        foregroundColor: green,
+        backgroundColor: cardColor,
+        foregroundColor: textColor,
         padding: const EdgeInsets.all(18),
 
-        side: const BorderSide(color: green),
+        side: BorderSide(color: textColor),
 
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
       ),
@@ -725,7 +749,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
           Text(
             '${properties.length} propriétés réparties '
-            'dans ${PropertiesData.cities.length} villes françaises.',
+            'dans ${PropertiesData.cities.length} '
+            'villes françaises.',
 
             textAlign: TextAlign.center,
 
@@ -829,12 +854,34 @@ class _HomeScreenState extends State<HomeScreen> {
     return InputDecoration(
       labelText: title,
 
-      prefixIcon: Icon(icon, color: green),
+      labelStyle: TextStyle(color: secondaryColor),
+
+      prefixIcon: Icon(icon, color: textColor),
 
       filled: true,
-      fillColor: Colors.white,
+      fillColor: cardColor,
 
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)),
+    );
+  }
+
+  Widget transactionButton(String label, bool value) {
+    final selected = buying == value;
+
+    return Expanded(
+      child: ElevatedButton(
+        onPressed: () => changeTransaction(value),
+
+        style: ElevatedButton.styleFrom(
+          backgroundColor: selected ? (isDark ? gold : green) : cardColor,
+
+          foregroundColor: selected ? (isDark ? green : gold) : textColor,
+
+          padding: const EdgeInsets.all(16),
+        ),
+
+        child: Text(label),
+      ),
     );
   }
 
@@ -843,39 +890,11 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         Row(
           children: [
-            Expanded(
-              child: ElevatedButton(
-                onPressed: () => changeTransaction(true),
-
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: buying ? green : Colors.white,
-
-                  foregroundColor: buying ? gold : green,
-
-                  padding: const EdgeInsets.all(16),
-                ),
-
-                child: const Text('Acheter'),
-              ),
-            ),
+            transactionButton('Acheter', true),
 
             const SizedBox(width: 12),
 
-            Expanded(
-              child: ElevatedButton(
-                onPressed: () => changeTransaction(false),
-
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: buying ? Colors.white : green,
-
-                  foregroundColor: buying ? green : gold,
-
-                  padding: const EdgeInsets.all(16),
-                ),
-
-                child: const Text('Louer'),
-              ),
-            ),
+            transactionButton('Louer', false),
           ],
         ),
 
@@ -884,6 +903,8 @@ class _HomeScreenState extends State<HomeScreen> {
         DropdownButtonFormField<String>(
           initialValue: selectedCity,
           isExpanded: true,
+
+          dropdownColor: cardColor,
 
           decoration: filterDecoration(
             'Choisir une ville',
@@ -905,8 +926,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
         DropdownButtonFormField<String>(
           key: ValueKey('$buying-$selectedStatus'),
+
           initialValue: selectedStatus,
           isExpanded: true,
+
+          dropdownColor: cardColor,
 
           decoration: filterDecoration(
             'Disponibilité',
@@ -916,6 +940,7 @@ class _HomeScreenState extends State<HomeScreen> {
           items: statuses.map((status) {
             return DropdownMenuItem(
               value: status,
+
               child: Text(status == 'Tous' ? 'Tous les statuts' : status),
             );
           }).toList(),
@@ -926,6 +951,104 @@ class _HomeScreenState extends State<HomeScreen> {
             });
           },
         ),
+      ],
+    );
+  }
+
+  Widget heading(String title, {double size = 24}) {
+    return Text(
+      title,
+
+      style: TextStyle(
+        fontSize: size,
+        fontWeight: FontWeight.bold,
+        color: textColor,
+      ),
+    );
+  }
+
+  Widget homeHeader(int count) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+
+      children: [
+        welcomeCard(),
+
+        const SizedBox(height: 25),
+
+        heading('Trouvez votre prochain chez-vous.', size: 32),
+
+        const SizedBox(height: 12),
+
+        Text(
+          '${properties.length} propriétés '
+          'dans ${PropertiesData.cities.length} villes.',
+
+          style: TextStyle(color: secondaryColor, fontSize: 15),
+        ),
+
+        const SizedBox(height: 25),
+
+        quickAccessButton('Rechercher un bien', Icons.search, openSearch),
+
+        const SizedBox(height: 15),
+
+        mapAccessCard(),
+
+        const SizedBox(height: 15),
+
+        ListenableBuilder(
+          listenable: favoritesService,
+
+          builder: (context, child) {
+            return quickAccessButton(
+              'Mes favoris (${favoritesService.count})',
+
+              Icons.favorite,
+
+              favoritesReady && !savingFavorite ? openFavorites : null,
+            );
+          },
+        ),
+
+        const SizedBox(height: 15),
+
+        quickAccessButton(
+          'Mes réservations',
+          Icons.calendar_month,
+          openReservations,
+        ),
+
+        const SizedBox(height: 25),
+
+        filters(),
+
+        const SizedBox(height: 30),
+
+        heading(buying ? 'Nos annonces de vente' : 'Nos annonces de location'),
+
+        const SizedBox(height: 8),
+
+        Text(
+          '$count propriétés trouvées',
+
+          style: TextStyle(color: secondaryColor, fontSize: 15),
+        ),
+
+        const SizedBox(height: 20),
+
+        if (count == 0)
+          Padding(
+            padding: const EdgeInsets.all(30),
+
+            child: Center(
+              child: Text(
+                'Aucune propriété correspondante.',
+
+                style: TextStyle(color: secondaryColor),
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -952,24 +1075,25 @@ class _HomeScreenState extends State<HomeScreen> {
         .toList();
 
     return Scaffold(
-      backgroundColor: beige,
+      backgroundColor: background,
 
       appBar: AppBar(
-        backgroundColor: beige,
+        backgroundColor: background,
+        foregroundColor: textColor,
         automaticallyImplyLeading: false,
 
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.home_work_rounded, color: green),
+            Icon(Icons.home_work_rounded, color: textColor),
 
-            SizedBox(width: 10),
+            const SizedBox(width: 10),
 
             Flexible(
               child: Text(
                 'agency home',
                 overflow: TextOverflow.ellipsis,
 
-                style: TextStyle(color: green, fontWeight: FontWeight.bold),
+                style: TextStyle(color: textColor, fontWeight: FontWeight.bold),
               ),
             ),
           ],
@@ -980,14 +1104,14 @@ class _HomeScreenState extends State<HomeScreen> {
             tooltip: 'Rechercher un bien',
             onPressed: openSearch,
 
-            icon: const Icon(Icons.search, color: green),
+            icon: Icon(Icons.search, color: textColor),
           ),
 
           IconButton(
             tooltip: 'Carte interactive',
             onPressed: openMap,
 
-            icon: const Icon(Icons.map_outlined, color: green),
+            icon: Icon(Icons.map_outlined, color: textColor),
           ),
 
           favoritesCounter(),
@@ -996,7 +1120,7 @@ class _HomeScreenState extends State<HomeScreen> {
             tooltip: 'Mes réservations',
             onPressed: openReservations,
 
-            icon: const Icon(Icons.calendar_month, color: green),
+            icon: Icon(Icons.calendar_month, color: textColor),
           ),
 
           profileButton(),
@@ -1011,121 +1135,17 @@ class _HomeScreenState extends State<HomeScreen> {
 
           child: ListView.builder(
             controller: scrollController,
+
             padding: const EdgeInsets.all(24),
 
             itemCount: filteredProperties.length + 1,
 
             itemBuilder: (context, index) {
-              if (index > 0) {
-                final property = filteredProperties[index - 1];
-
-                return propertyCard(property);
+              if (index == 0) {
+                return homeHeader(filteredProperties.length);
               }
 
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-
-                children: [
-                  welcomeCard(),
-
-                  const SizedBox(height: 25),
-
-                  const Text(
-                    'Trouvez votre prochain chez-vous.',
-
-                    style: TextStyle(
-                      fontSize: 32,
-                      fontWeight: FontWeight.bold,
-                      color: green,
-                    ),
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  Text(
-                    '${properties.length} propriétés '
-                    'dans ${PropertiesData.cities.length} villes.',
-
-                    style: const TextStyle(color: Colors.grey, fontSize: 15),
-                  ),
-
-                  const SizedBox(height: 25),
-
-                  quickAccessButton(
-                    'Rechercher un bien',
-                    Icons.search,
-                    openSearch,
-                  ),
-
-                  const SizedBox(height: 15),
-
-                  mapAccessCard(),
-
-                  const SizedBox(height: 15),
-
-                  ListenableBuilder(
-                    listenable: favoritesService,
-
-                    builder: (context, child) {
-                      return quickAccessButton(
-                        'Mes favoris (${favoritesService.count})',
-
-                        Icons.favorite,
-
-                        favoritesReady && !savingFavorite
-                            ? openFavorites
-                            : null,
-                      );
-                    },
-                  ),
-
-                  const SizedBox(height: 15),
-
-                  quickAccessButton(
-                    'Mes réservations',
-                    Icons.calendar_month,
-                    openReservations,
-                  ),
-
-                  const SizedBox(height: 25),
-
-                  filters(),
-
-                  const SizedBox(height: 30),
-
-                  Text(
-                    buying
-                        ? 'Nos annonces de vente'
-                        : 'Nos annonces de location',
-
-                    style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: green,
-                    ),
-                  ),
-
-                  const SizedBox(height: 8),
-
-                  Text(
-                    '${filteredProperties.length} '
-                    'propriétés trouvées',
-
-                    style: const TextStyle(color: Colors.grey, fontSize: 15),
-                  ),
-
-                  const SizedBox(height: 20),
-
-                  if (filteredProperties.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.all(30),
-
-                      child: Center(
-                        child: Text('Aucune propriété correspondante.'),
-                      ),
-                    ),
-                ],
-              );
+              return propertyCard(filteredProperties[index - 1]);
             },
           ),
         ),

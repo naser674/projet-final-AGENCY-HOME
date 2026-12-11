@@ -14,6 +14,19 @@ class EditPropertyScreen extends StatefulWidget {
 }
 
 class _EditPropertyScreenState extends State<EditPropertyScreen> {
+  bool get ahDark => Theme.of(context).brightness == Brightness.dark;
+
+  Color get ahBg => ahDark ? const Color(0xFF121C18) : beige;
+
+  Color get ahText => ahDark ? gold : green;
+
+  Color get ahSurface => ahDark ? const Color(0xFF20332A) : Colors.white;
+
+  Color get ahMuted => ahDark ? Colors.white70 : Colors.grey.shade700;
+
+  Color ahStatus(Color color) =>
+      ahDark ? Color.lerp(color, Colors.white, 0.55)! : color;
+
   static const green = Color(0xFF12372A);
   static const gold = Color(0xFFD4AF37);
   static const beige = Color(0xFFF5EFE6);
@@ -194,9 +207,9 @@ class _EditPropertyScreenState extends State<EditPropertyScreen> {
         barrierDismissible: false,
 
         builder: (dialogContext) => AlertDialog(
-          backgroundColor: beige,
+          backgroundColor: ahBg,
 
-          icon: const Icon(Icons.check_circle, color: green, size: 80),
+          icon: Icon(Icons.check_circle, color: ahText, size: 80),
 
           title: const Text(
             'Propriété modifiée !',
@@ -336,17 +349,17 @@ class _EditPropertyScreenState extends State<EditPropertyScreen> {
     return InputDecoration(
       labelText: title,
 
-      prefixIcon: Icon(icon, color: green),
+      prefixIcon: Icon(icon, color: ahText),
 
       filled: true,
-      fillColor: Colors.white,
+      fillColor: ahSurface,
 
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)),
 
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(15),
 
-        borderSide: const BorderSide(color: green, width: 2),
+        borderSide: BorderSide(color: ahText, width: 2),
       ),
     );
   }
@@ -358,9 +371,9 @@ class _EditPropertyScreenState extends State<EditPropertyScreen> {
       child: Text(
         title,
 
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 23,
-          color: green,
+          color: ahText,
           fontWeight: FontWeight.bold,
         ),
       ),
@@ -482,11 +495,11 @@ class _EditPropertyScreenState extends State<EditPropertyScreen> {
       label: Text(title),
 
       style: OutlinedButton.styleFrom(
-        backgroundColor: selected ? color : Colors.white,
+        backgroundColor: selected ? color : ahSurface,
 
-        foregroundColor: selected ? Colors.white : color,
+        foregroundColor: selected ? Colors.white : ahStatus(color),
 
-        side: BorderSide(color: color),
+        side: BorderSide(color: ahStatus(color)),
 
         padding: const EdgeInsets.all(16),
 
@@ -497,7 +510,7 @@ class _EditPropertyScreenState extends State<EditPropertyScreen> {
 
   Widget statusSection() {
     return Card(
-      color: Colors.white,
+      color: ahSurface,
 
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
 
@@ -568,13 +581,13 @@ class _EditPropertyScreenState extends State<EditPropertyScreen> {
 
             const SizedBox(height: 15),
 
-            const Text(
+            Text(
               'Enregistrez les modifications pour '
               'appliquer le nouveau statut.',
 
               textAlign: TextAlign.center,
 
-              style: TextStyle(color: Colors.grey, fontSize: 13),
+              style: TextStyle(color: ahMuted, fontSize: 13),
             ),
           ],
         ),
@@ -587,7 +600,7 @@ class _EditPropertyScreenState extends State<EditPropertyScreen> {
       context: context,
 
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: beige,
+        backgroundColor: ahBg,
 
         title: const Text('Choisir une photo'),
 
@@ -672,10 +685,10 @@ class _EditPropertyScreenState extends State<EditPropertyScreen> {
             fit: BoxFit.cover,
 
             errorBuilder: (context, error, stack) {
-              return const SizedBox(
+              return SizedBox(
                 height: 280,
 
-                child: Center(child: Icon(Icons.home, size: 75, color: green)),
+                child: Center(child: Icon(Icons.home, size: 75, color: ahText)),
               );
             },
           ),
@@ -691,7 +704,7 @@ class _EditPropertyScreenState extends State<EditPropertyScreen> {
           label: const Text('Changer la photo'),
 
           style: OutlinedButton.styleFrom(
-            foregroundColor: green,
+            foregroundColor: ahText,
             padding: const EdgeInsets.all(18),
           ),
         ),
@@ -760,7 +773,7 @@ class _EditPropertyScreenState extends State<EditPropertyScreen> {
   Widget build(BuildContext context) {
     if (!AuthService.isAdmin) {
       return Scaffold(
-        backgroundColor: beige,
+        backgroundColor: ahBg,
 
         appBar: AppBar(
           title: const Text('Accès refusé'),
@@ -773,7 +786,7 @@ class _EditPropertyScreenState extends State<EditPropertyScreen> {
     }
 
     return Scaffold(
-      backgroundColor: beige,
+      backgroundColor: ahBg,
 
       appBar: AppBar(
         title: const Text('Modifier une propriété'),
@@ -981,7 +994,7 @@ class _EditPropertyScreenState extends State<EditPropertyScreen> {
                   label: const Text('Annuler'),
 
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: green,
+                    foregroundColor: ahText,
                     padding: const EdgeInsets.all(18),
                   ),
                 ),

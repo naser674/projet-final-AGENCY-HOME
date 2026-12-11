@@ -44,6 +44,20 @@ class _SearchScreenState extends State<SearchScreen> {
   int selectedBathrooms = 0;
   int resetVersion = 0;
 
+  bool get isDark => Theme.of(context).brightness == Brightness.dark;
+
+  Color get background => isDark ? const Color(0xFF121C18) : beige;
+
+  Color get cardColor => isDark ? const Color(0xFF20332A) : Colors.white;
+
+  Color get textColor => isDark ? gold : green;
+
+  Color get secondaryColor => isDark ? Colors.white70 : Colors.grey.shade700;
+
+  Color get primaryButtonColor => isDark ? gold : green;
+
+  Color get primaryButtonText => isDark ? green : gold;
+
   List<String> get statuses => [
     'Tous',
     'Disponible',
@@ -64,9 +78,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
       if (!mounted) return;
 
-      setState(() {
-        favoritesReady = true;
-      });
+      setState(() => favoritesReady = true);
     } catch (_) {
       if (!mounted) return;
 
@@ -99,8 +111,11 @@ class _SearchScreenState extends State<SearchScreen> {
         SnackBar(
           backgroundColor: green,
           duration: const Duration(seconds: 2),
+
           content: Text(
             added ? 'Bien ajouté aux favoris' : 'Bien retiré des favoris',
+
+            style: const TextStyle(color: Colors.white),
           ),
         ),
       );
@@ -153,12 +168,33 @@ class _SearchScreenState extends State<SearchScreen> {
     switch (status) {
       case 'Vendu':
         return Colors.red.shade800;
+
       case 'Déjà loué':
         return Colors.blue.shade800;
+
       case 'Réservé':
         return Colors.orange.shade900;
+
       default:
         return green;
+    }
+  }
+
+  Color statusTextColor(String status) {
+    if (!isDark) return statusColor(status);
+
+    switch (status) {
+      case 'Vendu':
+        return Colors.red.shade200;
+
+      case 'Déjà loué':
+        return Colors.blue.shade200;
+
+      case 'Réservé':
+        return Colors.orange.shade200;
+
+      default:
+        return Colors.green.shade200;
     }
   }
 
@@ -166,10 +202,13 @@ class _SearchScreenState extends State<SearchScreen> {
     switch (status) {
       case 'Vendu':
         return Icons.sell_outlined;
+
       case 'Déjà loué':
         return Icons.key;
+
       case 'Réservé':
         return Icons.schedule;
+
       default:
         return Icons.check_circle_outline;
     }
@@ -177,8 +216,11 @@ class _SearchScreenState extends State<SearchScreen> {
 
   List<Map<String, String>> get results {
     final search = normalize(searchController.text);
+
     final minPrice = int.tryParse(minPriceController.text);
+
     final maxPrice = int.tryParse(maxPriceController.text);
+
     final minSurface = int.tryParse(surfaceController.text);
 
     final filtered = widget.properties
@@ -195,9 +237,13 @@ class _SearchScreenState extends State<SearchScreen> {
           );
 
           final price = getNumber(property['priceValue']);
+
           final surface = getNumber(property['surface']);
+
           final bedrooms = getNumber(property['bedrooms']);
+
           final bathrooms = getNumber(property['bathrooms']);
+
           final status = property['status'] ?? 'Disponible';
 
           return searchableText.contains(search) &&
@@ -246,6 +292,7 @@ class _SearchScreenState extends State<SearchScreen> {
     FocusScope.of(context).unfocus();
 
     final minPrice = int.tryParse(minPriceController.text);
+
     final maxPrice = int.tryParse(maxPriceController.text);
 
     if (minPrice != null && maxPrice != null && minPrice > maxPrice) {
@@ -253,10 +300,11 @@ class _SearchScreenState extends State<SearchScreen> {
         const SnackBar(
           content: Text(
             'Le prix minimum doit être inférieur '
-            'au prix maximum.',
+            'ou égal au prix maximum.',
           ),
         ),
       );
+
       return;
     }
 
@@ -270,7 +318,9 @@ class _SearchScreenState extends State<SearchScreen> {
       if (resultContext != null) {
         Scrollable.ensureVisible(
           resultContext,
+
           duration: const Duration(milliseconds: 500),
+
           curve: Curves.easeInOut,
           alignment: 0.05,
         );
@@ -302,10 +352,21 @@ class _SearchScreenState extends State<SearchScreen> {
   InputDecoration fieldDecoration(String label, IconData icon) {
     return InputDecoration(
       labelText: label,
-      prefixIcon: Icon(icon, color: green),
+
+      labelStyle: TextStyle(color: secondaryColor),
+
+      prefixIcon: Icon(icon, color: textColor),
+
       filled: true,
-      fillColor: Colors.white,
+      fillColor: cardColor,
+
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)),
+
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(15),
+
+        borderSide: BorderSide(color: textColor, width: 2),
+      ),
     );
   }
 
@@ -318,14 +379,17 @@ class _SearchScreenState extends State<SearchScreen> {
   ) {
     return DropdownButtonFormField<String>(
       key: ValueKey('$label-$value-$resetVersion'),
+
       initialValue: value,
       isExpanded: true,
+      dropdownColor: cardColor,
 
       decoration: fieldDecoration(label, icon),
 
       items: options.map((option) {
         return DropdownMenuItem(
           value: option,
+
           child: Text(
             label == 'Disponibilité' && option == 'Tous'
                 ? 'Tous les statuts'
@@ -349,21 +413,27 @@ class _SearchScreenState extends State<SearchScreen> {
   ) {
     return TextField(
       controller: controller,
+
       keyboardType: TextInputType.number,
+
       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+
       decoration: fieldDecoration(label, icon),
+
       onChanged: (_) => setState(() {}),
+
       onSubmitted: (_) => applySearch(),
     );
   }
 
-  Widget sectionTitle(String title) {
+  Widget sectionTitle(String title, {double size = 18}) {
     return Text(
       title,
-      style: const TextStyle(
-        color: green,
+
+      style: TextStyle(
+        color: textColor,
         fontWeight: FontWeight.bold,
-        fontSize: 18,
+        fontSize: size,
       ),
     );
   }
@@ -372,14 +442,23 @@ class _SearchScreenState extends State<SearchScreen> {
     return Wrap(
       spacing: 10,
       runSpacing: 10,
+
       children: List.generate(6, (index) {
+        final active = selected == index;
+
         return ChoiceChip(
           label: Text(index == 0 ? 'Tous' : '$index+'),
-          selected: selected == index,
-          selectedColor: green,
-          backgroundColor: Colors.white,
-          checkmarkColor: gold,
-          labelStyle: TextStyle(color: selected == index ? gold : green),
+
+          selected: active,
+
+          selectedColor: primaryButtonColor,
+
+          backgroundColor: cardColor,
+
+          checkmarkColor: primaryButtonText,
+
+          labelStyle: TextStyle(color: active ? primaryButtonText : textColor),
+
           onSelected: (value) {
             setState(() => onChanged(value ? index : 0));
           },
@@ -394,10 +473,13 @@ class _SearchScreenState extends State<SearchScreen> {
     return Expanded(
       child: ElevatedButton(
         style: ElevatedButton.styleFrom(
-          backgroundColor: selected ? green : Colors.white,
-          foregroundColor: selected ? gold : green,
+          backgroundColor: selected ? primaryButtonColor : cardColor,
+
+          foregroundColor: selected ? primaryButtonText : textColor,
+
           padding: const EdgeInsets.all(16),
         ),
+
         onPressed: () {
           setState(() {
             if (selectedType != value) {
@@ -412,6 +494,7 @@ class _SearchScreenState extends State<SearchScreen> {
             }
           });
         },
+
         child: Text(label),
       ),
     );
@@ -421,7 +504,7 @@ class _SearchScreenState extends State<SearchScreen> {
     final isFavorite = favoritesService.isFavorite(property['id']!);
 
     return CircleAvatar(
-      backgroundColor: Colors.white,
+      backgroundColor: cardColor,
       radius: 24,
 
       child: IconButton(
@@ -433,7 +516,9 @@ class _SearchScreenState extends State<SearchScreen> {
 
         icon: Icon(
           isFavorite ? Icons.favorite : Icons.favorite_border,
-          color: isFavorite ? Colors.red : green,
+
+          color: isFavorite ? Colors.redAccent : textColor,
+
           size: 27,
         ),
       ),
@@ -446,16 +531,21 @@ class _SearchScreenState extends State<SearchScreen> {
 
       decoration: BoxDecoration(
         color: statusColor(status),
+
         borderRadius: BorderRadius.circular(20),
       ),
 
       child: Row(
         mainAxisSize: MainAxisSize.min,
+
         children: [
           Icon(statusIcon(status), color: Colors.white, size: 17),
+
           const SizedBox(width: 7),
+
           Text(
             status.toUpperCase(),
+
             style: const TextStyle(
               color: Colors.white,
               fontSize: 12,
@@ -467,14 +557,69 @@ class _SearchScreenState extends State<SearchScreen> {
     );
   }
 
+  Widget unavailableMessage(String status) {
+    return Container(
+      width: double.infinity,
+
+      padding: const EdgeInsets.all(15),
+
+      decoration: BoxDecoration(
+        color: background,
+
+        borderRadius: BorderRadius.circular(12),
+      ),
+
+      child: Row(
+        children: [
+          Icon(Icons.info_outline, color: statusTextColor(status)),
+
+          const SizedBox(width: 10),
+
+          Expanded(
+            child: Text(
+              status == 'Vendu'
+                  ? 'Cette propriété est vendue.'
+                  : status == 'Déjà loué'
+                  ? 'Cette propriété est déjà louée.'
+                  : 'Cette propriété est réservée.',
+
+              style: TextStyle(
+                color: statusTextColor(status),
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget characteristic(IconData icon, String value) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+
+      children: [
+        Icon(icon, color: textColor, size: 19),
+
+        const SizedBox(width: 5),
+
+        Text(value, style: TextStyle(color: secondaryColor)),
+      ],
+    );
+  }
+
   Widget propertyCard(Map<String, String> property) {
     final status = property['status'] ?? 'Disponible';
+
     final available = status == 'Disponible';
 
     return Card(
-      color: Colors.white,
-      elevation: 5,
+      color: cardColor,
+
+      elevation: isDark ? 2 : 5,
+
       margin: const EdgeInsets.only(bottom: 25),
+
       clipBehavior: Clip.antiAlias,
 
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -491,24 +636,28 @@ class _SearchScreenState extends State<SearchScreen> {
                 child: ColorFiltered(
                   colorFilter: ColorFilter.mode(
                     available ? Colors.transparent : Colors.black26,
+
                     BlendMode.darken,
                   ),
 
                   child: Image.asset(
                     property['image']!,
+
                     height: 260,
                     width: double.infinity,
+
                     fit: BoxFit.cover,
 
                     errorBuilder: (context, error, stack) {
                       return Container(
                         height: 260,
-                        color: beige,
-                        child: const Center(
+                        color: background,
+
+                        child: Center(
                           child: Icon(
                             Icons.home_work_outlined,
                             size: 75,
-                            color: green,
+                            color: textColor,
                           ),
                         ),
                       );
@@ -529,11 +678,13 @@ class _SearchScreenState extends State<SearchScreen> {
 
                   decoration: BoxDecoration(
                     color: green,
+
                     borderRadius: BorderRadius.circular(20),
                   ),
 
                   child: Text(
                     property['type'] == 'vente' ? 'VENTE' : 'LOCATION',
+
                     style: const TextStyle(
                       color: gold,
                       fontWeight: FontWeight.bold,
@@ -556,9 +707,12 @@ class _SearchScreenState extends State<SearchScreen> {
 
               children: [
                 Text(
-                  "${property['reference']} • ${property['category']}",
-                  style: const TextStyle(
-                    color: Colors.grey,
+                  "${property['reference']} • "
+                  "${property['category']}",
+
+                  style: TextStyle(
+                    color: secondaryColor,
+
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -567,10 +721,11 @@ class _SearchScreenState extends State<SearchScreen> {
 
                 Text(
                   property['price']!,
-                  style: const TextStyle(
+
+                  style: TextStyle(
                     fontSize: 27,
                     fontWeight: FontWeight.bold,
-                    color: green,
+                    color: textColor,
                   ),
                 ),
 
@@ -578,7 +733,10 @@ class _SearchScreenState extends State<SearchScreen> {
 
                 Text(
                   property['name']!,
-                  style: const TextStyle(
+
+                  style: TextStyle(
+                    color: isDark ? Colors.white : green,
+
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
                   ),
@@ -588,13 +746,21 @@ class _SearchScreenState extends State<SearchScreen> {
 
                 Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.location_on_outlined,
-                      color: green,
+                      color: textColor,
                       size: 20,
                     ),
+
                     const SizedBox(width: 5),
-                    Expanded(child: Text(property['city']!)),
+
+                    Expanded(
+                      child: Text(
+                        property['city']!,
+
+                        style: TextStyle(color: secondaryColor),
+                      ),
+                    ),
                   ],
                 ),
 
@@ -603,45 +769,28 @@ class _SearchScreenState extends State<SearchScreen> {
                 Wrap(
                   spacing: 15,
                   runSpacing: 12,
+
                   children: [
-                    Text(property['surface']!),
-                    Text(property['rooms']!),
-                    Text(property['bedrooms']!),
-                    Text("${property['bathrooms']} SDB"),
+                    characteristic(Icons.square_foot, property['surface']!),
+
+                    characteristic(
+                      Icons.meeting_room_outlined,
+                      property['rooms']!,
+                    ),
+
+                    characteristic(Icons.bed_outlined, property['bedrooms']!),
+
+                    characteristic(
+                      Icons.bathtub_outlined,
+                      "${property['bathrooms']} SDB",
+                    ),
                   ],
                 ),
 
                 if (!available) ...[
                   const SizedBox(height: 20),
 
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(15),
-                    decoration: BoxDecoration(
-                      color: beige,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-
-                    child: Row(
-                      children: [
-                        Icon(Icons.info_outline, color: statusColor(status)),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            status == 'Vendu'
-                                ? 'Cette propriété est vendue.'
-                                : status == 'Déjà loué'
-                                ? 'Cette propriété est déjà louée.'
-                                : 'Cette propriété est réservée.',
-                            style: TextStyle(
-                              color: statusColor(status),
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  unavailableMessage(status),
                 ],
 
                 const SizedBox(height: 20),
@@ -651,16 +800,21 @@ class _SearchScreenState extends State<SearchScreen> {
 
                   child: ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: green,
-                      foregroundColor: gold,
+                      backgroundColor: primaryButtonColor,
+
+                      foregroundColor: primaryButtonText,
+
                       padding: const EdgeInsets.all(18),
+
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
 
                     onPressed: () => openDetails(property),
+
                     icon: const Icon(Icons.visibility_outlined),
+
                     label: const Text('Voir les détails'),
                   ),
                 ),
@@ -677,27 +831,29 @@ class _SearchScreenState extends State<SearchScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
 
       children: [
-        const Text(
-          'Trouvez votre bien idéal.',
-          style: TextStyle(
-            color: green,
-            fontSize: 32,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
+        sectionTitle('Trouvez votre bien idéal.', size: 32),
 
         const SizedBox(height: 10),
 
-        const Text('Personnalisez votre recherche selon vos besoins.'),
+        Text(
+          'Personnalisez votre recherche '
+          'selon vos besoins.',
+
+          style: TextStyle(color: secondaryColor),
+        ),
 
         const SizedBox(height: 25),
 
         Row(
           children: [
             transactionButton('Tous', 'Tous'),
+
             const SizedBox(width: 8),
+
             transactionButton('Acheter', 'vente'),
+
             const SizedBox(width: 8),
+
             transactionButton('Louer', 'location'),
           ],
         ),
@@ -706,11 +862,14 @@ class _SearchScreenState extends State<SearchScreen> {
 
         TextField(
           controller: searchController,
+
           decoration: fieldDecoration(
             'Nom, référence, ville ou quartier',
             Icons.search,
           ),
+
           onChanged: (_) => setState(() {}),
+
           onSubmitted: (_) => applySearch(),
         ),
 
@@ -756,6 +915,8 @@ class _SearchScreenState extends State<SearchScreen> {
               : selectedType == 'vente'
               ? 'Prix de vente en euros'
               : 'Prix de vente ou loyer mensuel',
+
+          style: TextStyle(color: secondaryColor),
         ),
 
         const SizedBox(height: 15),
@@ -769,7 +930,9 @@ class _SearchScreenState extends State<SearchScreen> {
                 Icons.euro,
               ),
             ),
+
             const SizedBox(width: 12),
+
             Expanded(
               child: numberField(
                 'Prix maximum',
@@ -812,18 +975,29 @@ class _SearchScreenState extends State<SearchScreen> {
 
         Container(
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: cardColor,
+
             borderRadius: BorderRadius.circular(15),
           ),
 
           child: SwitchListTile(
-            secondary: const Icon(Icons.favorite, color: green),
+            secondary: Icon(Icons.favorite, color: textColor),
 
-            title: const Text('Mes favoris uniquement'),
+            title: Text(
+              'Mes favoris uniquement',
 
-            subtitle: Text('${favoritesService.count} bien(s) enregistré(s)'),
+              style: TextStyle(color: textColor, fontWeight: FontWeight.bold),
+            ),
+
+            subtitle: Text(
+              '${favoritesService.count} '
+              'bien(s) enregistré(s)',
+
+              style: TextStyle(color: secondaryColor),
+            ),
 
             value: onlyFavorites,
+
             activeThumbColor: gold,
             activeTrackColor: green,
 
@@ -839,18 +1013,23 @@ class _SearchScreenState extends State<SearchScreen> {
 
         ElevatedButton.icon(
           style: ElevatedButton.styleFrom(
-            backgroundColor: green,
-            foregroundColor: gold,
+            backgroundColor: primaryButtonColor,
+            foregroundColor: primaryButtonText,
+
             padding: const EdgeInsets.all(20),
+
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(15),
             ),
           ),
 
           onPressed: applySearch,
+
           icon: const Icon(Icons.search),
+
           label: Text(
             'Rechercher ($resultCount)',
+
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
         ),
@@ -859,13 +1038,17 @@ class _SearchScreenState extends State<SearchScreen> {
 
         OutlinedButton.icon(
           style: OutlinedButton.styleFrom(
-            foregroundColor: green,
+            foregroundColor: textColor,
+
             padding: const EdgeInsets.all(16),
-            side: const BorderSide(color: green),
+
+            side: BorderSide(color: textColor),
           ),
 
           onPressed: resetFilters,
+
           icon: const Icon(Icons.refresh),
+
           label: const Text('Réinitialiser les filtres'),
         ),
 
@@ -877,12 +1060,13 @@ class _SearchScreenState extends State<SearchScreen> {
 
         Text(
           '$resultCount propriétés trouvées',
+
           key: resultsKey,
 
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 24,
             fontWeight: FontWeight.bold,
-            color: green,
+            color: textColor,
           ),
         ),
 
@@ -909,15 +1093,40 @@ class _SearchScreenState extends State<SearchScreen> {
 
             child: Column(
               children: [
-                const Icon(Icons.search_off, size: 80, color: green),
+                Icon(Icons.search_off, size: 80, color: textColor),
+
                 const SizedBox(height: 15),
-                const Text('Aucune propriété trouvée.'),
+
+                Text(
+                  'Aucune propriété trouvée.',
+
+                  style: TextStyle(
+                    color: textColor,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+
                 const SizedBox(height: 10),
-                const Text('Modifiez vos critères de recherche.'),
+
+                Text(
+                  'Modifiez vos critères de recherche.',
+
+                  textAlign: TextAlign.center,
+
+                  style: TextStyle(color: secondaryColor),
+                ),
+
                 const SizedBox(height: 20),
 
                 OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: textColor,
+
+                    side: BorderSide(color: textColor),
+                  ),
+
                   onPressed: resetFilters,
+
                   child: const Text('Afficher toutes les propriétés'),
                 ),
               ],
@@ -933,6 +1142,7 @@ class _SearchScreenState extends State<SearchScreen> {
     minPriceController.dispose();
     maxPriceController.dispose();
     surfaceController.dispose();
+
     super.dispose();
   }
 
@@ -945,11 +1155,12 @@ class _SearchScreenState extends State<SearchScreen> {
         final filteredResults = results;
 
         return Scaffold(
-          backgroundColor: beige,
+          backgroundColor: background,
 
           appBar: AppBar(
             backgroundColor: green,
             foregroundColor: gold,
+
             title: const Text('Recherche avancée'),
 
             actions: [
@@ -962,14 +1173,18 @@ class _SearchScreenState extends State<SearchScreen> {
 
                 icon: Badge(
                   isLabelVisible: favoritesService.count > 0,
+
                   label: Text(favoritesService.count.toString()),
+
                   child: const Icon(Icons.favorite_border),
                 ),
               ),
 
               IconButton(
                 onPressed: resetFilters,
+
                 tooltip: 'Réinitialiser les filtres',
+
                 icon: const Icon(Icons.refresh),
               ),
             ],
@@ -981,6 +1196,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
               child: ListView.builder(
                 padding: const EdgeInsets.all(24),
+
                 itemCount: filteredResults.length + 1,
 
                 itemBuilder: (context, index) {

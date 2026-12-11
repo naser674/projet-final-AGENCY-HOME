@@ -11,6 +11,12 @@ class RegisterScreen extends StatefulWidget {
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
+  bool get ahDark => Theme.of(context).brightness == Brightness.dark;
+
+  Color get ahBg => ahDark ? const Color(0xFF121C18) : const Color(0xFFF5EFE6);
+
+  Color get ahText => ahDark ? gold : green;
+
   final formKey = GlobalKey<FormState>();
 
   final nameController = TextEditingController();
@@ -36,10 +42,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: const Color(0xFFF5EFE6),
+        backgroundColor: ahBg,
         icon: Icon(
           success ? Icons.check_circle : Icons.error_outline,
-          color: success ? green : Colors.red,
+          color: success ? ahText : Colors.red,
           size: 65,
         ),
         title: Text(title),
@@ -121,7 +127,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5EFE6),
+      backgroundColor: ahBg,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -135,14 +141,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   children: [
                     Row(
                       children: [
-                        Icon(Icons.home_work_rounded, color: green, size: 35),
+                        Icon(Icons.home_work_rounded, color: ahText, size: 35),
                         const SizedBox(width: 10),
                         Text(
                           'agency home',
                           style: TextStyle(
                             fontSize: 24,
                             fontWeight: FontWeight.bold,
-                            color: green,
+                            color: ahText,
                           ),
                         ),
                       ],
@@ -166,7 +172,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       style: TextStyle(
                         fontSize: 30,
                         fontWeight: FontWeight.bold,
-                        color: green,
+                        color: ahText,
                       ),
                     ),
 
@@ -303,7 +309,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       child: Text(
                         'Déjà un compte ? Se connecter',
                         style: TextStyle(
-                          color: green,
+                          color: ahText,
                           fontWeight: FontWeight.bold,
                         ),
                       ),

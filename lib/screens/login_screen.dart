@@ -12,6 +12,16 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
+  bool get ahDark => Theme.of(context).brightness == Brightness.dark;
+
+  Color get ahBg => ahDark ? const Color(0xFF121C18) : beige;
+
+  Color get ahText => ahDark ? gold : green;
+
+  Color get ahSurface => ahDark ? const Color(0xFF20332A) : Colors.white;
+
+  Color get ahMuted => ahDark ? Colors.white70 : Colors.grey.shade700;
+
   final formKey = GlobalKey<FormState>();
 
   final emailController = TextEditingController();
@@ -36,7 +46,7 @@ class _LoginScreenState extends State<LoginScreen> {
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: beige,
+        backgroundColor: ahBg,
 
         icon: const Icon(Icons.error_outline, size: 60, color: Colors.red),
 
@@ -49,7 +59,7 @@ class _LoginScreenState extends State<LoginScreen> {
             onPressed: () {
               Navigator.pop(dialogContext);
             },
-            child: const Text('OK', style: TextStyle(color: green)),
+            child: Text('OK', style: TextStyle(color: ahText)),
           ),
         ],
       ),
@@ -130,10 +140,10 @@ class _LoginScreenState extends State<LoginScreen> {
     return InputDecoration(
       labelText: label,
 
-      prefixIcon: Icon(icon, color: green),
+      prefixIcon: Icon(icon, color: ahText),
 
       filled: true,
-      fillColor: Colors.white,
+      fillColor: ahSurface,
 
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)),
     );
@@ -142,7 +152,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: beige,
+      backgroundColor: ahBg,
 
       body: SafeArea(
         child: Center(
@@ -159,11 +169,11 @@ class _LoginScreenState extends State<LoginScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
 
                   children: [
-                    const Row(
+                    Row(
                       children: [
-                        Icon(Icons.home_work_rounded, color: green, size: 35),
+                        Icon(Icons.home_work_rounded, color: ahText, size: 35),
 
-                        SizedBox(width: 10),
+                        const SizedBox(width: 10),
 
                         Text(
                           'agency home',
@@ -171,7 +181,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           style: TextStyle(
                             fontSize: 26,
                             fontWeight: FontWeight.bold,
-                            color: green,
+                            color: ahText,
                           ),
                         ),
                       ],
@@ -225,13 +235,13 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     const SizedBox(height: 30),
 
-                    const Text(
+                    Text(
                       'Heureux de vous revoir.',
 
                       style: TextStyle(
                         fontSize: 30,
                         fontWeight: FontWeight.bold,
-                        color: green,
+                        color: ahText,
                       ),
                     ),
 
@@ -303,7 +313,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ? Icons.visibility_off
                                     : Icons.visibility,
 
-                                color: green,
+                                color: ahText,
                               ),
 
                               onPressed: () {
@@ -333,11 +343,11 @@ class _LoginScreenState extends State<LoginScreen> {
 
                       controlAffinity: ListTileControlAffinity.leading,
 
-                      title: const Text(
+                      title: Text(
                         'Se souvenir de moi',
 
                         style: TextStyle(
-                          color: green,
+                          color: ahText,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -392,11 +402,11 @@ class _LoginScreenState extends State<LoginScreen> {
                     TextButton(
                       onPressed: isLoading ? null : openRegister,
 
-                      child: const Text(
+                      child: Text(
                         "Pas encore de compte ? S'inscrire",
 
                         style: TextStyle(
-                          color: green,
+                          color: ahText,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -404,12 +414,12 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     const SizedBox(height: 20),
 
-                    const Text(
+                    Text(
                       'Agency Home — Votre partenaire immobilier',
 
                       textAlign: TextAlign.center,
 
-                      style: TextStyle(color: Colors.grey, fontSize: 12),
+                      style: TextStyle(color: ahMuted, fontSize: 12),
                     ),
                   ],
                 ),

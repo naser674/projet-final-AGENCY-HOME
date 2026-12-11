@@ -10,6 +10,16 @@ class EditProfileScreen extends StatefulWidget {
 }
 
 class _EditProfileScreenState extends State<EditProfileScreen> {
+  bool get ahDark => Theme.of(context).brightness == Brightness.dark;
+
+  Color get ahBg => ahDark ? const Color(0xFF121C18) : beige;
+
+  Color get ahText => ahDark ? gold : green;
+
+  Color get ahSurface => ahDark ? const Color(0xFF20332A) : Colors.white;
+
+  Color get ahMuted => ahDark ? Colors.white70 : Colors.grey.shade700;
+
   static const green = Color(0xFF12372A);
   static const gold = Color(0xFFD4AF37);
   static const beige = Color(0xFFF5EFE6);
@@ -83,9 +93,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         barrierDismissible: false,
 
         builder: (dialogContext) => AlertDialog(
-          backgroundColor: beige,
+          backgroundColor: ahBg,
 
-          icon: const Icon(Icons.check_circle, color: green, size: 75),
+          icon: Icon(Icons.check_circle, color: ahText, size: 75),
 
           title: const Text('Profil mis à jour !', textAlign: TextAlign.center),
 
@@ -101,9 +111,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 Navigator.pop(dialogContext);
               },
 
-              child: const Text(
+              child: Text(
                 'Terminer',
-                style: TextStyle(color: green, fontWeight: FontWeight.bold),
+                style: TextStyle(color: ahText, fontWeight: FontWeight.bold),
               ),
             ),
           ],
@@ -134,17 +144,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     return InputDecoration(
       labelText: label,
 
-      prefixIcon: Icon(icon, color: green),
+      prefixIcon: Icon(icon, color: ahText),
 
       filled: true,
-      fillColor: Colors.white,
+      fillColor: ahSurface,
 
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)),
 
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(15),
 
-        borderSide: const BorderSide(color: green, width: 2),
+        borderSide: BorderSide(color: ahText, width: 2),
       ),
     );
   }
@@ -153,8 +163,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     return Text(
       title,
 
-      style: const TextStyle(
-        color: green,
+      style: TextStyle(
+        color: ahText,
         fontSize: 23,
         fontWeight: FontWeight.bold,
       ),
@@ -232,7 +242,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: beige,
+      backgroundColor: ahBg,
 
       appBar: AppBar(
         title: const Text('Modifier mon profil'),
@@ -298,20 +308,20 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                               'Adresse e-mail',
                               Icons.email_outlined,
                             ).copyWith(
-                              suffixIcon: const Icon(
+                              suffixIcon: Icon(
                                 Icons.lock_outline,
-                                color: Colors.grey,
+                                color: ahMuted,
                               ),
                             ),
                       ),
 
                       const SizedBox(height: 8),
 
-                      const Text(
+                      Text(
                         'Votre adresse e-mail de connexion '
                         'ne peut pas être modifiée ici.',
 
-                        style: TextStyle(color: Colors.grey, fontSize: 13),
+                        style: TextStyle(color: ahMuted, fontSize: 13),
                       ),
 
                       const SizedBox(height: 20),
@@ -434,11 +444,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         label: const Text('Annuler'),
 
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: green,
+                          foregroundColor: ahText,
 
                           padding: const EdgeInsets.all(18),
 
-                          side: const BorderSide(color: green),
+                          side: BorderSide(color: ahText),
 
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(15),
@@ -448,26 +458,19 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
                       const SizedBox(height: 25),
 
-                      const Row(
+                      Row(
                         mainAxisAlignment: MainAxisAlignment.center,
 
                         children: [
-                          Icon(
-                            Icons.lock_outline,
-                            color: Colors.grey,
-                            size: 17,
-                          ),
+                          Icon(Icons.lock_outline, color: ahMuted, size: 17),
 
-                          SizedBox(width: 8),
+                          const SizedBox(width: 8),
 
                           Flexible(
                             child: Text(
                               'Informations enregistrées localement.',
 
-                              style: TextStyle(
-                                color: Colors.grey,
-                                fontSize: 13,
-                              ),
+                              style: TextStyle(color: ahMuted, fontSize: 13),
                             ),
                           ),
                         ],

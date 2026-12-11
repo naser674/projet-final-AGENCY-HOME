@@ -13,6 +13,16 @@ class ContactScreen extends StatefulWidget {
 }
 
 class _ContactScreenState extends State<ContactScreen> {
+  bool get ahDark => Theme.of(context).brightness == Brightness.dark;
+
+  Color get ahBg => ahDark ? const Color(0xFF121C18) : beige;
+
+  Color get ahText => ahDark ? gold : green;
+
+  Color get ahSurface => ahDark ? const Color(0xFF20332A) : Colors.white;
+
+  Color get ahMuted => ahDark ? Colors.white70 : Colors.grey.shade700;
+
   static const green = Color(0xFF12372A);
   static const gold = Color(0xFFD4AF37);
   static const beige = Color(0xFFF5EFE6);
@@ -161,9 +171,9 @@ class _ContactScreenState extends State<ContactScreen> {
         barrierDismissible: false,
 
         builder: (dialogContext) => AlertDialog(
-          backgroundColor: beige,
+          backgroundColor: ahBg,
 
-          icon: const Icon(Icons.check_circle, size: 80, color: green),
+          icon: Icon(Icons.check_circle, size: 80, color: ahText),
 
           title: const Text(
             'Demande enregistrée !',
@@ -248,7 +258,7 @@ class _ContactScreenState extends State<ContactScreen> {
         context: context,
 
         builder: (dialogContext) => AlertDialog(
-          backgroundColor: beige,
+          backgroundColor: ahBg,
 
           title: const Text('Mes demandes'),
 
@@ -265,10 +275,10 @@ class _ContactScreenState extends State<ContactScreen> {
                       final request = requests[index];
 
                       return Card(
-                        color: Colors.white,
+                        color: ahSurface,
 
                         child: ExpansionTile(
-                          leading: const Icon(Icons.mail_outline, color: green),
+                          leading: Icon(Icons.mail_outline, color: ahText),
 
                           title: Text(request['subject'] ?? ''),
 
@@ -295,11 +305,11 @@ class _ContactScreenState extends State<ContactScreen> {
 
                             const SizedBox(height: 15),
 
-                            const Text(
+                            Text(
                               'Enregistrée localement',
 
                               style: TextStyle(
-                                color: green,
+                                color: ahText,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -331,8 +341,8 @@ class _ContactScreenState extends State<ContactScreen> {
       child: Text(
         title,
 
-        style: const TextStyle(
-          color: green,
+        style: TextStyle(
+          color: ahText,
           fontSize: 24,
           fontWeight: FontWeight.bold,
         ),
@@ -344,17 +354,17 @@ class _ContactScreenState extends State<ContactScreen> {
     return InputDecoration(
       labelText: title,
 
-      prefixIcon: Icon(icon, color: green),
+      prefixIcon: Icon(icon, color: ahText),
 
       filled: true,
-      fillColor: Colors.white,
+      fillColor: ahSurface,
 
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)),
 
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(15),
 
-        borderSide: const BorderSide(color: green, width: 2),
+        borderSide: BorderSide(color: ahText, width: 2),
       ),
     );
   }
@@ -415,18 +425,18 @@ class _ContactScreenState extends State<ContactScreen> {
         borderRadius: BorderRadius.circular(25),
       ),
 
-      child: Column(
+      child: const Column(
         children: [
-          const CircleAvatar(
+          CircleAvatar(
             radius: 45,
             backgroundColor: gold,
 
             child: Icon(Icons.support_agent, color: green, size: 55),
           ),
 
-          const SizedBox(height: 20),
+          SizedBox(height: 20),
 
-          const Text(
+          Text(
             'Contact et assistance',
 
             textAlign: TextAlign.center,
@@ -438,9 +448,9 @@ class _ContactScreenState extends State<ContactScreen> {
             ),
           ),
 
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
 
-          const Text(
+          Text(
             'Bienvenue dans votre espace '
             'd’assistance Agency Home.',
 
@@ -455,7 +465,7 @@ class _ContactScreenState extends State<ContactScreen> {
 
   Widget informationTile(IconData icon, String title, String subtitle) {
     return Card(
-      color: Colors.white,
+      color: ahSurface,
 
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
 
@@ -472,7 +482,7 @@ class _ContactScreenState extends State<ContactScreen> {
         title: Text(
           title,
 
-          style: const TextStyle(color: green, fontWeight: FontWeight.bold),
+          style: TextStyle(color: ahText, fontWeight: FontWeight.bold),
         ),
 
         subtitle: Text(subtitle),
@@ -545,11 +555,11 @@ class _ContactScreenState extends State<ContactScreen> {
             maxLength: 2000,
           ),
 
-          const Text(
+          Text(
             'Mode démonstration : votre message sera '
             'enregistré localement, sans envoi réel.',
 
-            style: TextStyle(color: Colors.grey, fontSize: 13),
+            style: TextStyle(color: ahMuted, fontSize: 13),
           ),
 
           const SizedBox(height: 20),
@@ -594,8 +604,8 @@ class _ContactScreenState extends State<ContactScreen> {
             label: const Text('Historique de mes demandes'),
 
             style: OutlinedButton.styleFrom(
-              foregroundColor: green,
-              backgroundColor: Colors.white,
+              foregroundColor: ahText,
+              backgroundColor: ahSurface,
               padding: const EdgeInsets.all(18),
             ),
           ),
@@ -608,7 +618,7 @@ class _ContactScreenState extends State<ContactScreen> {
     return Column(
       children: questions.map((item) {
         return Card(
-          color: Colors.white,
+          color: ahSurface,
 
           margin: const EdgeInsets.only(bottom: 12),
 
@@ -617,12 +627,12 @@ class _ContactScreenState extends State<ContactScreen> {
           ),
 
           child: ExpansionTile(
-            leading: const Icon(Icons.help_outline, color: green),
+            leading: Icon(Icons.help_outline, color: ahText),
 
             title: Text(
               item['question']!,
 
-              style: const TextStyle(color: green, fontWeight: FontWeight.bold),
+              style: TextStyle(color: ahText, fontWeight: FontWeight.bold),
             ),
 
             childrenPadding: const EdgeInsets.all(20),
@@ -653,7 +663,7 @@ class _ContactScreenState extends State<ContactScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: beige,
+      backgroundColor: ahBg,
 
       appBar: AppBar(
         title: const Text('Contact et assistance'),
