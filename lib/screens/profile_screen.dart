@@ -9,6 +9,7 @@ import 'login_screen.dart';
 import 'edit_profile_screen.dart';
 import 'change_password_screen.dart';
 import 'admin_dashboard_screen.dart';
+import 'contact_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -92,6 +93,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  void openContact() {
+    Navigator.push(
+      context,
+
+      MaterialPageRoute(builder: (context) => const ContactScreen()),
+    );
+  }
+
   void openAdminDashboard() {
     if (!AuthService.isAdmin) return;
 
@@ -117,21 +126,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
         actions: [
           TextButton(
-            onPressed: () {
-              Navigator.pop(dialogContext, false);
-            },
+            onPressed: () => Navigator.pop(dialogContext, false),
 
             child: const Text('Annuler'),
           ),
 
           TextButton(
-            onPressed: () {
-              Navigator.pop(dialogContext, true);
-            },
+            onPressed: () => Navigator.pop(dialogContext, true),
 
             child: const Text(
               'Se déconnecter',
-
               style: TextStyle(color: Colors.red),
             ),
           ),
@@ -143,9 +147,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       return;
     }
 
-    setState(() {
-      isLoggingOut = true;
-    });
+    setState(() => isLoggingOut = true);
 
     try {
       await AuthService.logout();
@@ -167,9 +169,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
     } finally {
       if (mounted) {
-        setState(() {
-          isLoggingOut = false;
-        });
+        setState(() => isLoggingOut = false);
       }
     }
   }
@@ -307,7 +307,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
             decoration: BoxDecoration(
               color: gold,
-
               borderRadius: BorderRadius.circular(25),
             ),
 
@@ -424,6 +423,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: gold,
                 foregroundColor: green,
+
                 padding: const EdgeInsets.all(18),
 
                 shape: RoundedRectangleBorder(
@@ -441,6 +441,73 @@ class _ProfileScreenState extends State<ProfileScreen> {
             textAlign: TextAlign.center,
 
             style: TextStyle(color: Colors.white70, fontSize: 12),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget assistanceCard() {
+    return Container(
+      padding: const EdgeInsets.all(25),
+
+      decoration: BoxDecoration(
+        color: green,
+        borderRadius: BorderRadius.circular(22),
+      ),
+
+      child: Column(
+        children: [
+          const Icon(Icons.support_agent, color: gold, size: 60),
+
+          const SizedBox(height: 15),
+
+          const Text(
+            'Besoin d’aide ?',
+
+            textAlign: TextAlign.center,
+
+            style: TextStyle(
+              color: gold,
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          const Text(
+            'Consultez les questions fréquentes '
+            'ou enregistrez une demande d’assistance.',
+
+            textAlign: TextAlign.center,
+
+            style: TextStyle(color: Colors.white, fontSize: 15),
+          ),
+
+          const SizedBox(height: 20),
+
+          SizedBox(
+            width: double.infinity,
+
+            child: ElevatedButton.icon(
+              onPressed: openContact,
+
+              icon: const Icon(Icons.contact_support_outlined),
+
+              label: const Text('Contact et assistance'),
+
+              style: ElevatedButton.styleFrom(
+                backgroundColor: gold,
+                foregroundColor: green,
+
+                padding: const EdgeInsets.all(18),
+
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(15),
+                ),
+              ),
+            ),
           ),
         ],
       ),
@@ -487,7 +554,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                 Text(
                   title,
-
                   textAlign: TextAlign.center,
 
                   style: const TextStyle(color: Colors.grey, fontSize: 14),
@@ -532,6 +598,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
           if (AuthService.currentUser != null)
             IconButton(
+              tooltip: 'Contact et assistance',
+
+              onPressed: openContact,
+
+              icon: const Icon(Icons.support_agent),
+            ),
+
+          if (AuthService.currentUser != null)
+            IconButton(
               tooltip: 'Modifier mon profil',
 
               onPressed: openEditProfile,
@@ -571,7 +646,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                     if (AuthService.isAdmin) ...[
                       const SizedBox(height: 25),
-
                       adminCard(),
                     ],
 
@@ -665,6 +739,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       informationTile(
                         Icons.badge_outlined,
                         'Type de compte',
+
                         AuthService.isAdmin ? 'Administrateur' : 'Client',
                       ),
                     ]),
@@ -719,6 +794,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                     const SizedBox(height: 30),
 
+                    sectionTitle('Assistance'),
+
+                    const SizedBox(height: 15),
+
+                    assistanceCard(),
+
+                    const SizedBox(height: 30),
+
                     OutlinedButton.icon(
                       onPressed: isLoggingOut ? null : logout,
 
@@ -730,6 +813,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Colors.red,
+
                         padding: const EdgeInsets.all(20),
 
                         side: const BorderSide(color: Colors.red),
