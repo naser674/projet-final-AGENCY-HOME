@@ -4,11 +4,11 @@ import '../data/properties_data.dart';
 import '../services/auth_service.dart';
 import '../services/favorites_service.dart';
 
-import 'login_screen.dart';
 import 'details_screen.dart';
 import 'search_screen.dart';
 import 'favorites_screen.dart';
 import 'reservations_screen.dart';
+import 'profile_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -23,11 +23,11 @@ class _HomeScreenState extends State<HomeScreen> {
   static const beige = Color(0xFFF5EFE6);
 
   final favoritesService = FavoritesService.instance;
+  final scrollController = ScrollController();
 
   final properties = PropertiesData.properties;
 
   bool buying = true;
-  bool isLoggingOut = false;
   bool favoritesReady = false;
   bool savingFavorite = false;
 
@@ -37,6 +37,12 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     loadFavorites();
+  }
+
+  @override
+  void dispose() {
+    scrollController.dispose();
+    super.dispose();
   }
 
   Future<void> loadFavorites() async {
@@ -102,6 +108,17 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  Future<void> openProfile() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const ProfileScreen()),
+    );
+
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
   void openFavorites() {
     Navigator.push(
       context,
@@ -134,36 +151,32 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Future<void> logout() async {
-    if (isLoggingOut) return;
-
-    setState(() {
-      isLoggingOut = true;
-    });
-
-    try {
-      await AuthService.logout();
-
-      if (!mounted) return;
-
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute(builder: (context) => const LoginScreen()),
-        (route) => false,
+  void scrollToTop() {
+    if (scrollController.hasClients) {
+      scrollController.animateTo(
+        0,
+        duration: const Duration(milliseconds: 500),
+        curve: Curves.easeInOut,
       );
-    } catch (_) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Impossible de se déconnecter.')),
-      );
-    } finally {
-      if (mounted) {
-        setState(() {
-          isLoggingOut = false;
-        });
-      }
     }
+  }
+
+  String get userName {
+    final name = AuthService.currentUser?['name'] ?? '';
+
+    return name.trim().isEmpty ? 'cher client' : name.trim();
+  }
+
+  String get initials {
+    final name = AuthService.currentUser?['name']?.trim() ?? '';
+
+    if (name.isEmpty) return 'AH';
+
+    return name
+        .split(RegExp(r'\s+'))
+        .take(2)
+        .map((word) => word[0].toUpperCase())
+        .join();
   }
 
   Widget characteristic(IconData icon, String value) {
@@ -188,11 +201,14 @@ class _HomeScreenState extends State<HomeScreen> {
           radius: 24,
           child: IconButton(
             tooltip: isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris',
+
             onPressed: favoritesReady && !savingFavorite
                 ? () => toggleFavorite(property)
                 : null,
+
             icon: Icon(
               isFavorite ? Icons.favorite : Icons.favorite_border,
+
               color: isFavorite ? Colors.red : green,
               size: 27,
             ),
@@ -208,23 +224,29 @@ class _HomeScreenState extends State<HomeScreen> {
       elevation: 5,
       color: Colors.white,
       clipBehavior: Clip.antiAlias,
+
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+
         children: [
           Stack(
             children: [
               GestureDetector(
                 onTap: () => openDetails(property),
+
                 child: Image.asset(
                   property['image']!,
                   height: 280,
                   width: double.infinity,
                   fit: BoxFit.cover,
+
                   errorBuilder: (context, error, stack) {
                     return Container(
                       height: 280,
                       color: beige,
+
                       child: const Center(
                         child: Icon(
                           Icons.home_work_outlined,
@@ -240,17 +262,21 @@ class _HomeScreenState extends State<HomeScreen> {
               Positioned(
                 top: 15,
                 left: 15,
+
                 child: Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 15,
                     vertical: 8,
                   ),
+
                   decoration: BoxDecoration(
                     color: green,
                     borderRadius: BorderRadius.circular(20),
                   ),
+
                   child: Text(
                     property['type'] == 'vente' ? 'À VENDRE' : 'À LOUER',
+
                     style: const TextStyle(
                       color: gold,
                       fontWeight: FontWeight.bold,
@@ -264,17 +290,22 @@ class _HomeScreenState extends State<HomeScreen> {
               Positioned(
                 bottom: 15,
                 left: 15,
+
                 child: Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 15,
                     vertical: 8,
                   ),
+
                   decoration: BoxDecoration(
                     color: Colors.white,
+
                     borderRadius: BorderRadius.circular(20),
                   ),
+
                   child: Text(
                     property['category'] ?? '',
+
                     style: const TextStyle(
                       color: green,
                       fontWeight: FontWeight.bold,
@@ -287,11 +318,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
           Padding(
             padding: const EdgeInsets.all(20),
+
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+
               children: [
                 Text(
                   property['price']!,
+
                   style: const TextStyle(
                     color: green,
                     fontSize: 28,
@@ -303,6 +337,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
                 Text(
                   property['name']!,
+
                   style: const TextStyle(
                     fontSize: 21,
                     fontWeight: FontWeight.bold,
@@ -318,7 +353,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       color: green,
                       size: 20,
                     ),
+
                     const SizedBox(width: 5),
+
                     Expanded(child: Text(property['city']!)),
                   ],
                 ),
@@ -328,13 +365,17 @@ class _HomeScreenState extends State<HomeScreen> {
                 Wrap(
                   spacing: 18,
                   runSpacing: 12,
+
                   children: [
                     characteristic(Icons.square_foot, property['surface']!),
+
                     characteristic(
                       Icons.meeting_room_outlined,
                       property['rooms']!,
                     ),
+
                     characteristic(Icons.bed_outlined, property['bedrooms']!),
+
                     characteristic(
                       Icons.bathtub_outlined,
                       "${property['bathrooms']} SDB",
@@ -346,14 +387,20 @@ class _HomeScreenState extends State<HomeScreen> {
 
                 SizedBox(
                   width: double.infinity,
+
                   child: ElevatedButton.icon(
                     onPressed: () => openDetails(property),
+
                     icon: const Icon(Icons.visibility_outlined),
+
                     label: const Text('Voir les détails'),
+
                     style: ElevatedButton.styleFrom(
                       backgroundColor: green,
                       foregroundColor: gold,
+
                       padding: const EdgeInsets.all(18),
+
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -371,19 +418,51 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget favoritesCounter() {
     return ListenableBuilder(
       listenable: favoritesService,
+
       builder: (context, child) {
         return IconButton(
           tooltip: 'Mes favoris',
+
           onPressed: favoritesReady && !savingFavorite ? openFavorites : null,
+
           icon: Badge(
             isLabelVisible: favoritesService.count > 0,
+
             label: Text(favoritesService.count.toString()),
+
             backgroundColor: Colors.red,
             textColor: Colors.white,
+
             child: const Icon(Icons.favorite_border, color: green, size: 27),
           ),
         );
       },
+    );
+  }
+
+  Widget profileButton() {
+    return Padding(
+      padding: const EdgeInsets.only(right: 12),
+
+      child: IconButton(
+        tooltip: 'Mon profil',
+        onPressed: openProfile,
+
+        icon: CircleAvatar(
+          backgroundColor: green,
+          radius: 20,
+
+          child: Text(
+            initials,
+
+            style: const TextStyle(
+              color: gold,
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -396,19 +475,26 @@ class _HomeScreenState extends State<HomeScreen> {
     return Expanded(
       child: TextButton(
         onPressed: onPressed,
+
         style: TextButton.styleFrom(
           foregroundColor: selected ? gold : Colors.white,
+
           padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 2),
         ),
+
         child: Column(
           mainAxisSize: MainAxisSize.min,
+
           children: [
             Icon(icon, size: 26),
+
             const SizedBox(height: 5),
+
             Text(
               title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
+
               style: const TextStyle(fontSize: 12),
             ),
           ],
@@ -420,10 +506,11 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget bottomNavigation() {
     return Container(
       color: green,
+
       child: SafeArea(
         child: Row(
           children: [
-            navigationButton(Icons.home_rounded, 'Accueil', () {}, true),
+            navigationButton(Icons.home_rounded, 'Accueil', scrollToTop, true),
 
             navigationButton(Icons.search, 'Recherche', openSearch, false),
 
@@ -442,9 +529,9 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
 
             navigationButton(
-              Icons.logout,
-              'Déconnexion',
-              isLoggingOut ? null : logout,
+              Icons.person_outline,
+              'Profil',
+              openProfile,
               false,
             ),
           ],
@@ -461,13 +548,82 @@ class _HomeScreenState extends State<HomeScreen> {
     return OutlinedButton.icon(
       onPressed: onPressed,
       icon: Icon(icon),
+
       label: Text(title, style: const TextStyle(fontSize: 16)),
+
       style: OutlinedButton.styleFrom(
         backgroundColor: Colors.white,
         foregroundColor: green,
         padding: const EdgeInsets.all(18),
+
         side: const BorderSide(color: green),
+
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+      ),
+    );
+  }
+
+  Widget welcomeCard() {
+    return Container(
+      padding: const EdgeInsets.all(25),
+
+      decoration: BoxDecoration(
+        color: green,
+        borderRadius: BorderRadius.circular(22),
+      ),
+
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 32,
+            backgroundColor: gold,
+
+            child: Text(
+              initials,
+
+              style: const TextStyle(
+                color: green,
+                fontSize: 25,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+
+          const SizedBox(width: 18),
+
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+
+              children: [
+                Text(
+                  'Bonjour, $userName !',
+
+                  style: const TextStyle(
+                    color: gold,
+                    fontSize: 23,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+
+                const SizedBox(height: 8),
+
+                const Text(
+                  'Bienvenue dans votre espace immobilier.',
+
+                  style: TextStyle(color: Colors.white, fontSize: 14),
+                ),
+              ],
+            ),
+          ),
+
+          IconButton(
+            onPressed: openProfile,
+            tooltip: 'Mon profil',
+
+            icon: const Icon(Icons.arrow_forward_ios, color: gold),
+          ),
+        ],
       ),
     );
   }
@@ -494,11 +650,14 @@ class _HomeScreenState extends State<HomeScreen> {
         title: const Row(
           children: [
             Icon(Icons.home_work_rounded, color: green),
+
             SizedBox(width: 10),
+
             Flexible(
               child: Text(
                 'agency home',
                 overflow: TextOverflow.ellipsis,
+
                 style: TextStyle(color: green, fontWeight: FontWeight.bold),
               ),
             ),
@@ -517,23 +676,11 @@ class _HomeScreenState extends State<HomeScreen> {
           IconButton(
             tooltip: 'Mes réservations',
             onPressed: openReservations,
+
             icon: const Icon(Icons.calendar_month, color: green),
           ),
 
-          IconButton(
-            tooltip: 'Se déconnecter',
-            onPressed: isLoggingOut ? null : logout,
-            icon: isLoggingOut
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      color: green,
-                      strokeWidth: 2,
-                    ),
-                  )
-                : const Icon(Icons.logout, color: green),
-          ),
+          profileButton(),
         ],
       ),
 
@@ -542,8 +689,11 @@ class _HomeScreenState extends State<HomeScreen> {
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 850),
+
           child: ListView.builder(
+            controller: scrollController,
             padding: const EdgeInsets.all(24),
+
             itemCount: filteredProperties.length + 1,
 
             itemBuilder: (context, index) {
@@ -553,13 +703,15 @@ class _HomeScreenState extends State<HomeScreen> {
 
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Text('Bienvenue chez Agency Home'),
 
-                  const SizedBox(height: 10),
+                children: [
+                  welcomeCard(),
+
+                  const SizedBox(height: 25),
 
                   const Text(
                     'Trouvez votre prochain chez-vous.',
+
                     style: TextStyle(
                       fontSize: 32,
                       fontWeight: FontWeight.bold,
@@ -572,6 +724,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   Text(
                     '${properties.length} propriétés '
                     'dans ${PropertiesData.cities.length} villes.',
+
                     style: const TextStyle(color: Colors.grey, fontSize: 15),
                   ),
 
@@ -587,10 +740,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
                   ListenableBuilder(
                     listenable: favoritesService,
+
                     builder: (context, child) {
                       return quickAccessButton(
                         'Mes favoris (${favoritesService.count})',
+
                         Icons.favorite,
+
                         favoritesReady && !savingFavorite
                             ? openFavorites
                             : null,
@@ -617,11 +773,15 @@ class _HomeScreenState extends State<HomeScreen> {
                               buying = true;
                             });
                           },
+
                           style: ElevatedButton.styleFrom(
                             backgroundColor: buying ? green : Colors.white,
+
                             foregroundColor: buying ? gold : green,
+
                             padding: const EdgeInsets.all(16),
                           ),
+
                           child: const Text('Acheter'),
                         ),
                       ),
@@ -635,11 +795,15 @@ class _HomeScreenState extends State<HomeScreen> {
                               buying = false;
                             });
                           },
+
                           style: ElevatedButton.styleFrom(
                             backgroundColor: buying ? Colors.white : green,
+
                             foregroundColor: buying ? green : gold,
+
                             padding: const EdgeInsets.all(16),
                           ),
+
                           child: const Text('Louer'),
                         ),
                       ),
@@ -654,9 +818,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
                     decoration: InputDecoration(
                       labelText: 'Choisir une ville',
+
                       prefixIcon: const Icon(Icons.location_city, color: green),
+
                       filled: true,
                       fillColor: Colors.white,
+
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(15),
                       ),
@@ -665,6 +832,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     items: [
                       const DropdownMenuItem(
                         value: 'Toutes les villes',
+
                         child: Text('Toutes les villes'),
                       ),
 
@@ -685,6 +853,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
                   Text(
                     buying ? 'Nos biens à vendre' : 'Nos biens à louer',
+
                     style: const TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
@@ -697,6 +866,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   Text(
                     '${filteredProperties.length} '
                     'propriétés trouvées',
+
                     style: const TextStyle(color: Colors.grey, fontSize: 15),
                   ),
 
@@ -705,6 +875,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   if (filteredProperties.isEmpty)
                     const Padding(
                       padding: EdgeInsets.all(30),
+
                       child: Center(child: Text('Aucun bien disponible.')),
                     ),
                 ],
