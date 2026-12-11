@@ -1,9 +1,11 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/properties_data.dart';
 import 'auth_service.dart';
+import 'favorites_service.dart';
 
 class PropertyService {
   static const String storageKey = 'agency_home_properties';
@@ -16,9 +18,25 @@ class PropertyService {
   static bool _saving = false;
   static int _nextId = 101;
 
+  static Set<String> _pendingCleanup = {};
+
   static bool get isInitialized => _initialized;
 
   static int get total => properties.length;
+
+  static int get totalAvailable => countByStatus('Disponible');
+
+  static int get totalReserved => countByStatus('Réservé');
+
+  static int get totalSold => countByStatus('Vendu');
+
+  static int get totalRented => countByStatus('Déjà loué');
+
+  static int countByStatus(String status) {
+    return properties
+        .where((property) => (property['status'] ?? 'Disponible') == status)
+        .length;
+  }
 
   static Future<void> init() async {
     if (_initialized) return;
@@ -39,7 +57,13 @@ class PropertyService {
         ..addAll(savedProperties);
 
       _nextId = savedNextId;
+
+      _pendingCleanup = (decoded['pendingCleanup'] as List? ?? [])
+          .whereType<String>()
+          .toSet();
     }
+
+    await _cleanupDeletedProperties();
 
     _initialized = true;
   }
@@ -52,6 +76,13 @@ class PropertyService {
     }
 
     return null;
+  }
+
+  static bool isAvailable(String id) {
+    final property = getProperty(id);
+
+    return property != null &&
+        (property['status'] ?? 'Disponible') == 'Disponible';
   }
 
   static void checkAdmin() {
@@ -68,21 +99,38 @@ class PropertyService {
     }
   }
 
-  static Future<void> saveProperties(
+  static Future<void> _writeSnapshot(
     List<Map<String, String>> updatedProperties,
     int nextId,
+    Set<String> pendingCleanup,
   ) async {
     await _prefs.setString(
       storageKey,
 
-      jsonEncode({'properties': updatedProperties, 'nextId': nextId}),
+      jsonEncode({
+        'properties': updatedProperties,
+        'nextId': nextId,
+        'pendingCleanup': pendingCleanup.toList(),
+      }),
     );
+  }
+
+  static Future<void> _saveProperties(
+    List<Map<String, String>> updatedProperties,
+    int nextId, {
+    Set<String>? pendingCleanup,
+  }) async {
+    final pending = pendingCleanup ?? _pendingCleanup;
+
+    await _writeSnapshot(updatedProperties, nextId, pending);
 
     properties
       ..clear()
       ..addAll(updatedProperties);
 
     _nextId = nextId;
+
+    _pendingCleanup = {...pending};
   }
 
   static String formatPrice(int price, String type) {
@@ -114,6 +162,12 @@ class PropertyService {
 
     if (!PropertiesData.cities.contains(city)) {
       throw ArgumentError('Ville invalide.');
+    }
+
+    if (!(PropertiesData.neighborhoods[city] ?? []).contains(
+      neighborhood.trim(),
+    )) {
+      throw ArgumentError('Quartier invalide.');
     }
 
     if (!PropertiesData.categories.contains(category)) {
@@ -159,6 +213,26 @@ class PropertyService {
     };
   }
 
+  static void validateStatus(String type, String status) {
+    if (type != 'vente' && type != 'location') {
+      throw ArgumentError('Type de transaction invalide.');
+    }
+
+    final allowedStatuses = [
+      'Disponible',
+      'Réservé',
+      if (type == 'vente') 'Vendu',
+      if (type == 'location') 'Déjà loué',
+    ];
+
+    if (!allowedStatuses.contains(status)) {
+      throw ArgumentError(
+        'Ce statut ne correspond pas '
+        'au type de transaction.',
+      );
+    }
+  }
+
   static Future<Map<String, String>> addProperty({
     required String name,
     required String city,
@@ -182,7 +256,7 @@ class PropertyService {
 
       String id = 'AH-${nextId.toString().padLeft(3, '0')}';
 
-      while (getProperty(id) != null) {
+      while (getProperty(id) != null || _pendingCleanup.contains(id)) {
         nextId++;
 
         id = 'AH-${nextId.toString().padLeft(3, '0')}';
@@ -206,7 +280,7 @@ class PropertyService {
 
       final updatedProperties = [...properties, property];
 
-      await saveProperties(updatedProperties, nextId + 1);
+      await _saveProperties(updatedProperties, nextId + 1);
 
       return Map<String, String>.from(property);
     } finally {
@@ -231,16 +305,86 @@ class PropertyService {
           .map((property) => Map<String, String>.from(property))
           .toList();
 
-      updatedProperties[index].addAll(changes);
+      final updatedProperty = updatedProperties[index];
 
-      updatedProperties[index]['id'] = id;
-      updatedProperties[index]['reference'] = id;
+      updatedProperty.addAll(changes);
 
-      await saveProperties(updatedProperties, _nextId);
+      updatedProperty['id'] = id;
+      updatedProperty['reference'] = id;
+
+      final type = updatedProperty['type'] ?? '';
+
+      final status = updatedProperty['status'] ?? 'Disponible';
+
+      validateStatus(type, status);
+
+      updatedProperty['status'] = status;
+
+      await _saveProperties(updatedProperties, _nextId);
 
       return true;
     } finally {
       _saving = false;
+    }
+  }
+
+  static Future<bool> updateStatus(String id, String status) async {
+    return updateProperty(id, {'status': status});
+  }
+
+  static Future<bool> markAsSold(String id) async {
+    return updateStatus(id, 'Vendu');
+  }
+
+  static Future<bool> markAsRented(String id) async {
+    return updateStatus(id, 'Déjà loué');
+  }
+
+  static Future<bool> markAsReserved(String id) async {
+    return updateStatus(id, 'Réservé');
+  }
+
+  static Future<bool> markAsAvailable(String id) async {
+    return updateStatus(id, 'Disponible');
+  }
+
+  static Future<void> _cleanupDeletedProperties() async {
+    if (_pendingCleanup.isEmpty) return;
+
+    final remaining = {..._pendingCleanup};
+
+    for (final id in _pendingCleanup) {
+      // Protection des annonces encore présentes.
+      if (getProperty(id) != null) {
+        remaining.remove(id);
+        continue;
+      }
+
+      try {
+        // Supprimer les favoris associés.
+        final favoritesService = FavoritesService.instance;
+
+        await favoritesService.init();
+
+        if (favoritesService.isFavorite(id)) {
+          await favoritesService.removeFavorite(id);
+        }
+
+        // Supprimer les réservations associées.
+        await _prefs.remove('agency_home_bookings_$id');
+
+        remaining.remove(id);
+      } catch (error) {
+        debugPrint('Nettoyage à réessayer pour $id : $error');
+      }
+    }
+
+    try {
+      await _writeSnapshot(properties, _nextId, remaining);
+
+      _pendingCleanup = remaining;
+    } catch (error) {
+      debugPrint('Impossible de sauvegarder le nettoyage : $error');
     }
   }
 
@@ -256,7 +400,17 @@ class PropertyService {
           .where((property) => property['id'] != id)
           .toList();
 
-      await saveProperties(updatedProperties, _nextId);
+      final pending = {..._pendingCleanup, id};
+
+      // Enregistrer la suppression de l'annonce.
+      await _saveProperties(
+        updatedProperties,
+        _nextId,
+        pendingCleanup: pending,
+      );
+
+      // Nettoyer les données associées.
+      await _cleanupDeletedProperties();
 
       return true;
     } finally {
