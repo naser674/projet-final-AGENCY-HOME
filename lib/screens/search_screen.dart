@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../data/properties_data.dart';
 import 'details_screen.dart';
 
 class SearchScreen extends StatefulWidget {
@@ -17,46 +18,426 @@ class _SearchScreenState extends State<SearchScreen> {
   final gold = const Color(0xFFD4AF37);
 
   final searchController = TextEditingController();
-  final priceController = TextEditingController();
+  final minPriceController = TextEditingController();
+  final maxPriceController = TextEditingController();
+  final surfaceController = TextEditingController();
 
+  final GlobalKey resultsKey = GlobalKey();
+
+  String selectedCity = 'Toutes les villes';
   String selectedType = 'Tous';
+  String selectedCategory = 'Toutes les catégories';
+  String selectedSort = 'Par défaut';
+
+  int selectedBedrooms = 0;
+  int selectedBathrooms = 0;
+  int resetVersion = 0;
+
+  int getNumber(String? value) {
+    return int.tryParse((value ?? '').replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+  }
+
+  String normalize(String value) {
+    return value
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'[éèêë]'), 'e')
+        .replaceAll(RegExp(r'[àâä]'), 'a')
+        .replaceAll(RegExp(r'[îï]'), 'i')
+        .replaceAll(RegExp(r'[ôö]'), 'o')
+        .replaceAll(RegExp(r'[ùûü]'), 'u')
+        .replaceAll('ç', 'c');
+  }
 
   List<Map<String, String>> get results {
-    final search = searchController.text.trim().toLowerCase();
-    final maxPrice = int.tryParse(priceController.text);
+    final search = normalize(searchController.text);
 
-    return widget.properties.where((property) {
-      final name = property['name']!.toLowerCase();
-      final city = property['city']!.toLowerCase();
+    final minPrice = int.tryParse(minPriceController.text);
+    final maxPrice = int.tryParse(maxPriceController.text);
+    final minSurface = int.tryParse(surfaceController.text);
 
-      final price = int.tryParse(
-        property['price']!.split('€').first.replaceAll(RegExp(r'[^0-9]'), ''),
-      );
+    final filtered = widget.properties.where((property) {
+      final name = normalize(property['name'] ?? '');
+      final city = normalize(property['city'] ?? '');
+      final category = normalize(property['category'] ?? '');
 
-      final matchesSearch = name.contains(search) || city.contains(search);
+      final price = getNumber(property['priceValue']);
+      final surface = getNumber(property['surface']);
+      final bedrooms = getNumber(property['bedrooms']);
+      final bathrooms = getNumber(property['bathrooms']);
 
-      final matchesPrice =
-          maxPrice == null || (price != null && price <= maxPrice);
+      final matchesSearch =
+          name.contains(search) ||
+          city.contains(search) ||
+          category.contains(search);
+
+      final matchesCity =
+          selectedCity == 'Toutes les villes' ||
+          property['ville'] == selectedCity;
 
       final matchesType =
           selectedType == 'Tous' || property['type'] == selectedType;
 
-      return matchesSearch && matchesPrice && matchesType;
+      final matchesCategory =
+          selectedCategory == 'Toutes les catégories' ||
+          property['category'] == selectedCategory;
+
+      final matchesMinPrice = minPrice == null || price >= minPrice;
+
+      final matchesMaxPrice = maxPrice == null || price <= maxPrice;
+
+      final matchesSurface = minSurface == null || surface >= minSurface;
+
+      final matchesBedrooms = bedrooms >= selectedBedrooms;
+
+      final matchesBathrooms = bathrooms >= selectedBathrooms;
+
+      return matchesSearch &&
+          matchesCity &&
+          matchesType &&
+          matchesCategory &&
+          matchesMinPrice &&
+          matchesMaxPrice &&
+          matchesSurface &&
+          matchesBedrooms &&
+          matchesBathrooms;
     }).toList();
+
+    if (selectedSort == 'Prix croissant') {
+      filtered.sort(
+        (a, b) =>
+            getNumber(a['priceValue']).compareTo(getNumber(b['priceValue'])),
+      );
+    }
+
+    if (selectedSort == 'Prix décroissant') {
+      filtered.sort(
+        (a, b) =>
+            getNumber(b['priceValue']).compareTo(getNumber(a['priceValue'])),
+      );
+    }
+
+    if (selectedSort == 'Plus grande superficie') {
+      filtered.sort(
+        (a, b) => getNumber(b['surface']).compareTo(getNumber(a['surface'])),
+      );
+    }
+
+    return filtered;
+  }
+
+  void applySearch() {
+    FocusScope.of(context).unfocus();
+
+    final minPrice = int.tryParse(minPriceController.text);
+    final maxPrice = int.tryParse(maxPriceController.text);
+
+    if (minPrice != null && maxPrice != null && minPrice > maxPrice) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Le prix minimum doit être inférieur au prix maximum.'),
+        ),
+      );
+      return;
+    }
+
+    setState(() {});
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+
+      final resultContext = resultsKey.currentContext;
+
+      if (resultContext != null) {
+        Scrollable.ensureVisible(
+          resultContext,
+          duration: const Duration(milliseconds: 500),
+          curve: Curves.easeInOut,
+          alignment: 0.05,
+        );
+      }
+    });
   }
 
   void resetFilters() {
     setState(() {
       searchController.clear();
-      priceController.clear();
+      minPriceController.clear();
+      maxPriceController.clear();
+      surfaceController.clear();
+
+      selectedCity = 'Toutes les villes';
       selectedType = 'Tous';
+      selectedCategory = 'Toutes les catégories';
+      selectedSort = 'Par défaut';
+
+      selectedBedrooms = 0;
+      selectedBathrooms = 0;
+
+      resetVersion++;
     });
+  }
+
+  void openDetails(Map<String, String> property) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => DetailsScreen(property: property),
+      ),
+    );
+  }
+
+  InputDecoration fieldDecoration(String label, IconData icon) {
+    return InputDecoration(
+      labelText: label,
+      prefixIcon: Icon(icon, color: green),
+      filled: true,
+      fillColor: Colors.white,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)),
+    );
+  }
+
+  Widget dropdown(
+    String label,
+    String value,
+    List<String> options,
+    IconData icon,
+    ValueChanged<String> onChanged,
+  ) {
+    return DropdownButtonFormField<String>(
+      key: ValueKey('$label-$resetVersion'),
+      initialValue: value,
+      isExpanded: true,
+      decoration: fieldDecoration(label, icon),
+      items: options.map((option) {
+        return DropdownMenuItem(value: option, child: Text(option));
+      }).toList(),
+      onChanged: (value) {
+        if (value != null) {
+          setState(() {
+            onChanged(value);
+          });
+        }
+      },
+    );
+  }
+
+  Widget numberField(
+    String label,
+    TextEditingController controller,
+    IconData icon,
+  ) {
+    return TextField(
+      controller: controller,
+      keyboardType: TextInputType.number,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      decoration: fieldDecoration(label, icon),
+      onChanged: (value) => setState(() {}),
+      onSubmitted: (value) => applySearch(),
+    );
+  }
+
+  Widget sectionTitle(String title) {
+    return Text(
+      title,
+      style: TextStyle(color: green, fontWeight: FontWeight.bold, fontSize: 18),
+    );
+  }
+
+  Widget numberChoices(int selected, ValueChanged<int> onChanged) {
+    return Wrap(
+      spacing: 10,
+      runSpacing: 10,
+      children: List.generate(6, (index) {
+        return ChoiceChip(
+          label: Text(index == 0 ? 'Tous' : '$index+'),
+          selected: selected == index,
+          selectedColor: green,
+          backgroundColor: Colors.white,
+          checkmarkColor: gold,
+          labelStyle: TextStyle(color: selected == index ? gold : green),
+          onSelected: (value) {
+            setState(() {
+              onChanged(value ? index : 0);
+            });
+          },
+        );
+      }),
+    );
+  }
+
+  Widget transactionButton(String label, String value) {
+    final selected = selectedType == value;
+
+    return Expanded(
+      child: ElevatedButton(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: selected ? green : Colors.white,
+          foregroundColor: selected ? gold : green,
+          padding: const EdgeInsets.all(16),
+        ),
+        onPressed: () {
+          setState(() {
+            if (selectedType != value) {
+              minPriceController.clear();
+              maxPriceController.clear();
+            }
+
+            selectedType = value;
+          });
+        },
+        child: Text(label),
+      ),
+    );
+  }
+
+  Widget propertyCard(Map<String, String> property) {
+    return Card(
+      color: Colors.white,
+      elevation: 5,
+      margin: const EdgeInsets.only(bottom: 20),
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      child: InkWell(
+        onTap: () => openDetails(property),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Stack(
+              children: [
+                Image.asset(
+                  property['image']!,
+                  height: 230,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                ),
+
+                Positioned(
+                  top: 15,
+                  left: 15,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 15,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: green,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      property['type'] == 'vente' ? 'À VENDRE' : 'À LOUER',
+                      style: TextStyle(
+                        color: gold,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+
+                Positioned(
+                  top: 15,
+                  right: 15,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 15,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      property['category']!,
+                      style: TextStyle(
+                        color: green,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    property['price']!,
+                    style: TextStyle(
+                      fontSize: 25,
+                      fontWeight: FontWeight.bold,
+                      color: green,
+                    ),
+                  ),
+
+                  const SizedBox(height: 8),
+
+                  Text(
+                    property['name']!,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+
+                  const SizedBox(height: 8),
+
+                  Row(
+                    children: [
+                      Icon(Icons.location_on_outlined, color: green, size: 18),
+                      const SizedBox(width: 5),
+                      Expanded(child: Text(property['city']!)),
+                    ],
+                  ),
+
+                  const Divider(height: 30),
+
+                  Wrap(
+                    spacing: 15,
+                    runSpacing: 10,
+                    children: [
+                      Text(property['category']!),
+                      Text(property['surface']!),
+                      Text(property['bedrooms']!),
+                      Text("${property['bathrooms']} SDB"),
+                    ],
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: green,
+                        foregroundColor: gold,
+                        padding: const EdgeInsets.all(16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onPressed: () => openDetails(property),
+                      icon: const Icon(Icons.visibility_outlined),
+                      label: const Text('Voir les détails'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
   void dispose() {
     searchController.dispose();
-    priceController.dispose();
+    minPriceController.dispose();
+    maxPriceController.dispose();
+    surfaceController.dispose();
     super.dispose();
   }
 
@@ -68,276 +449,264 @@ class _SearchScreenState extends State<SearchScreen> {
       backgroundColor: const Color(0xFFF5EFE6),
 
       appBar: AppBar(
-        title: const Text('Recherche immobilière'),
         backgroundColor: green,
         foregroundColor: gold,
+        title: const Text('Recherche avancée'),
+        actions: [
+          IconButton(
+            onPressed: resetFilters,
+            tooltip: 'Réinitialiser les filtres',
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
       ),
 
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 650),
+          constraints: const BoxConstraints(maxWidth: 750),
 
-          child: ListView(
+          child: ListView.builder(
             padding: const EdgeInsets.all(24),
+            itemCount: filteredResults.length + 1,
 
-            children: [
-              Text(
-                'Trouvez votre bien idéal.',
-                style: TextStyle(
-                  fontSize: 30,
-                  fontWeight: FontWeight.bold,
-                  color: green,
-                ),
-              ),
+            itemBuilder: (context, index) {
+              if (index > 0) {
+                return propertyCard(filteredResults[index - 1]);
+              }
 
-              const SizedBox(height: 10),
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
 
-              const Text('Personnalisez votre recherche selon vos besoins.'),
-
-              const SizedBox(height: 25),
-
-              TextField(
-                controller: searchController,
-                onChanged: (value) => setState(() {}),
-                decoration: InputDecoration(
-                  labelText: 'Ville ou nom du bien',
-                  prefixIcon: const Icon(Icons.search),
-                  filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 20),
-
-              DropdownButtonFormField<String>(
-                key: ValueKey(selectedType),
-                initialValue: selectedType,
-                decoration: InputDecoration(
-                  labelText: 'Type de transaction',
-                  prefixIcon: const Icon(Icons.home_outlined),
-                  filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                ),
-                items: const [
-                  DropdownMenuItem(
-                    value: 'Tous',
-                    child: Text('Tous les biens'),
-                  ),
-                  DropdownMenuItem(value: 'vente', child: Text('Acheter')),
-                  DropdownMenuItem(value: 'location', child: Text('Louer')),
-                ],
-                onChanged: (value) {
-                  setState(() {
-                    selectedType = value ?? 'Tous';
-                  });
-                },
-              ),
-
-              const SizedBox(height: 20),
-
-              TextField(
-                controller: priceController,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                onChanged: (value) => setState(() {}),
-                decoration: InputDecoration(
-                  labelText: 'Prix maximum',
-                  prefixIcon: const Icon(Icons.euro),
-                  helperText: selectedType == 'location'
-                      ? 'Budget mensuel'
-                      : 'Prix de vente ou loyer mensuel',
-                  filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 20),
-
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: green,
-                  padding: const EdgeInsets.all(16),
-                  side: BorderSide(color: green),
-                ),
-                onPressed: resetFilters,
-                icon: const Icon(Icons.refresh),
-                label: const Text('Réinitialiser les filtres'),
-              ),
-
-              const SizedBox(height: 30),
-
-              Text(
-                '${filteredResults.length} bien(s) trouvé(s)',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: green,
-                ),
-              ),
-
-              const SizedBox(height: 20),
-
-              if (filteredResults.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(30),
-                  child: Column(
-                    children: [
-                      Icon(Icons.search_off, size: 70, color: Colors.grey),
-                      SizedBox(height: 15),
-                      Text('Aucun bien trouvé.'),
-                    ],
-                  ),
-                ),
-
-              ...filteredResults.map(
-                (property) => Card(
-                  margin: const EdgeInsets.only(bottom: 20),
-                  elevation: 5,
-                  color: Colors.white,
-                  clipBehavior: Clip.antiAlias,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-
-                  child: InkWell(
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) =>
-                              DetailsScreen(property: property),
-                        ),
-                      );
-                    },
-
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-
-                      children: [
-                        Stack(
-                          children: [
-                            Image.asset(
-                              property['image']!,
-                              height: 220,
-                              width: double.infinity,
-                              fit: BoxFit.cover,
-                            ),
-
-                            Positioned(
-                              top: 15,
-                              left: 15,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 15,
-                                  vertical: 8,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: green,
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Text(
-                                  property['type'] == 'vente'
-                                      ? 'À VENDRE'
-                                      : 'À LOUER',
-                                  style: TextStyle(
-                                    color: gold,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-
-                        Padding(
-                          padding: const EdgeInsets.all(20),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                property['price']!,
-                                style: TextStyle(
-                                  color: green,
-                                  fontSize: 25,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-
-                              const SizedBox(height: 8),
-
-                              Text(
-                                property['name']!,
-                                style: const TextStyle(
-                                  fontSize: 19,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-
-                              const SizedBox(height: 10),
-
-                              Row(
-                                children: [
-                                  const Icon(
-                                    Icons.location_on_outlined,
-                                    size: 18,
-                                    color: Colors.grey,
-                                  ),
-                                  Expanded(child: Text(property['city']!)),
-                                ],
-                              ),
-
-                              const Divider(height: 30),
-
-                              Wrap(
-                                spacing: 15,
-                                children: [
-                                  Text(property['surface']!),
-                                  Text(property['rooms']!),
-                                  Text(property['bedrooms']!),
-                                ],
-                              ),
-
-                              const SizedBox(height: 20),
-
-                              SizedBox(
-                                width: double.infinity,
-                                child: ElevatedButton.icon(
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: green,
-                                    foregroundColor: gold,
-                                    padding: const EdgeInsets.all(16),
-                                  ),
-                                  onPressed: () {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (context) =>
-                                            DetailsScreen(property: property),
-                                      ),
-                                    );
-                                  },
-                                  icon: const Icon(Icons.visibility_outlined),
-                                  label: const Text('Voir les détails'),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                children: [
+                  Text(
+                    'Trouvez votre bien idéal.',
+                    style: TextStyle(
+                      color: green,
+                      fontSize: 32,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
-                ),
-              ),
-            ],
+
+                  const SizedBox(height: 10),
+
+                  const Text(
+                    'Personnalisez votre recherche selon vos besoins.',
+                  ),
+
+                  const SizedBox(height: 25),
+
+                  Row(
+                    children: [
+                      transactionButton('Tous', 'Tous'),
+                      const SizedBox(width: 8),
+                      transactionButton('Acheter', 'vente'),
+                      const SizedBox(width: 8),
+                      transactionButton('Louer', 'location'),
+                    ],
+                  ),
+
+                  const SizedBox(height: 25),
+
+                  TextField(
+                    controller: searchController,
+                    decoration: fieldDecoration(
+                      'Ville, quartier ou nom du bien',
+                      Icons.search,
+                    ),
+                    onChanged: (value) => setState(() {}),
+                    onSubmitted: (value) => applySearch(),
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  dropdown(
+                    'Choisir une ville',
+                    selectedCity,
+                    ['Toutes les villes', ...PropertiesData.cities],
+                    Icons.location_city,
+                    (value) => selectedCity = value,
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  dropdown(
+                    'Type de propriété',
+                    selectedCategory,
+                    ['Toutes les catégories', ...PropertiesData.categories],
+                    Icons.home_work_outlined,
+                    (value) => selectedCategory = value,
+                  ),
+
+                  const SizedBox(height: 25),
+
+                  sectionTitle('Votre budget'),
+
+                  const SizedBox(height: 8),
+
+                  Text(
+                    selectedType == 'location'
+                        ? 'Loyer mensuel en euros'
+                        : selectedType == 'vente'
+                        ? 'Prix de vente en euros'
+                        : 'Prix de vente ou loyer mensuel',
+                  ),
+
+                  const SizedBox(height: 15),
+
+                  Row(
+                    children: [
+                      Expanded(
+                        child: numberField(
+                          'Prix minimum',
+                          minPriceController,
+                          Icons.euro,
+                        ),
+                      ),
+
+                      const SizedBox(width: 12),
+
+                      Expanded(
+                        child: numberField(
+                          'Prix maximum',
+                          maxPriceController,
+                          Icons.euro,
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 25),
+
+                  sectionTitle('Superficie'),
+
+                  const SizedBox(height: 12),
+
+                  numberField(
+                    'Superficie minimum en m²',
+                    surfaceController,
+                    Icons.square_foot,
+                  ),
+
+                  const SizedBox(height: 25),
+
+                  sectionTitle('Nombre de chambres'),
+
+                  const SizedBox(height: 12),
+
+                  numberChoices(
+                    selectedBedrooms,
+                    (value) => selectedBedrooms = value,
+                  ),
+
+                  const SizedBox(height: 25),
+
+                  sectionTitle('Nombre de salles de bain'),
+
+                  const SizedBox(height: 12),
+
+                  numberChoices(
+                    selectedBathrooms,
+                    (value) => selectedBathrooms = value,
+                  ),
+
+                  const SizedBox(height: 30),
+
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: green,
+                      foregroundColor: gold,
+                      padding: const EdgeInsets.all(20),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                    ),
+                    onPressed: applySearch,
+                    icon: const Icon(Icons.search),
+                    label: Text(
+                      'Rechercher (${filteredResults.length})',
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 15),
+
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: green,
+                      padding: const EdgeInsets.all(16),
+                      side: BorderSide(color: green),
+                    ),
+                    onPressed: resetFilters,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Réinitialiser les filtres'),
+                  ),
+
+                  const SizedBox(height: 30),
+
+                  const Divider(),
+
+                  const SizedBox(height: 20),
+
+                  Text(
+                    '${filteredResults.length} propriétés trouvées',
+                    key: resultsKey,
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: green,
+                    ),
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  dropdown(
+                    'Trier les résultats',
+                    selectedSort,
+                    [
+                      'Par défaut',
+                      'Prix croissant',
+                      'Prix décroissant',
+                      'Plus grande superficie',
+                    ],
+                    Icons.sort,
+                    (value) => selectedSort = value,
+                  ),
+
+                  const SizedBox(height: 25),
+
+                  if (filteredResults.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.all(30),
+                      child: Column(
+                        children: [
+                          Icon(Icons.search_off, size: 80, color: green),
+
+                          const SizedBox(height: 15),
+
+                          const Text(
+                            'Aucune propriété trouvée.',
+                            style: TextStyle(fontSize: 18),
+                          ),
+
+                          const SizedBox(height: 10),
+
+                          const Text('Essayez de modifier vos critères.'),
+
+                          const SizedBox(height: 20),
+
+                          OutlinedButton(
+                            onPressed: resetFilters,
+                            child: const Text('Afficher toutes les propriétés'),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              );
+            },
           ),
         ),
       ),
