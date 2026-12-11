@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'screens/register_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/home_screen.dart';
 import 'services/auth_service.dart';
@@ -53,9 +52,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               return const HomeScreen();
             }
 
-            return AuthService.hasAccounts
-                ? const LoginScreen()
-                : const RegisterScreen();
+            return const LoginScreen();
           },
           transitionDuration: const Duration(milliseconds: 800),
           transitionsBuilder: (context, animation, secondaryAnimation, child) {
