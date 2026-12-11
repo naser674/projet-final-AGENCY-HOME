@@ -13,8 +13,13 @@ class AuthService {
   static final List<Map<String, String>> _users = [];
 
   static String? _rememberedEmail;
+  static String? _currentEmail;
+
+  static String? get currentEmail => _currentEmail;
 
   static bool get hasAccounts => _users.isNotEmpty;
+
+  static bool get isLoggedIn => currentUser != null;
 
   static bool get hasRememberedSession =>
       _rememberedEmail != null &&
@@ -25,6 +30,33 @@ class AuthService {
     iterations: 600000,
     bits: 256,
   );
+
+  static Map<String, String>? get _activeUser {
+    if (_currentEmail == null) return null;
+
+    for (final user in _users) {
+      if (user['email'] == _currentEmail) {
+        return user;
+      }
+    }
+
+    return null;
+  }
+
+  static Map<String, String>? get currentUser {
+    final user = _activeUser;
+
+    if (user == null) return null;
+
+    return {
+      'name': user['name'] ?? '',
+      'email': user['email'] ?? '',
+      'phone': user['phone'] ?? '',
+      'address': user['address'] ?? '',
+      'city': user['city'] ?? '',
+      'createdAt': user['createdAt'] ?? '',
+    };
+  }
 
   static Future<void> init() async {
     final data = await _prefs.getString(usersKey);
@@ -38,6 +70,18 @@ class AuthService {
 
       _users.addAll(decoded.map((user) => Map<String, String>.from(user)));
     }
+
+    _currentEmail = hasRememberedSession ? _rememberedEmail : null;
+  }
+
+  static Future<void> saveUsers() async {
+    await _prefs.setString(usersKey, jsonEncode(_users));
+  }
+
+  static List<int> generateSalt() {
+    final random = Random.secure();
+
+    return List<int>.generate(16, (_) => random.nextInt(256));
   }
 
   static Future<String> hashPassword(String password, List<int> salt) async {
@@ -60,9 +104,7 @@ class AuthService {
       return false;
     }
 
-    final random = Random.secure();
-
-    final salt = List<int>.generate(16, (_) => random.nextInt(256));
+    final salt = generateSalt();
 
     final hash = await hashPassword(password, salt);
 
@@ -75,12 +117,16 @@ class AuthService {
       'email': email,
       'password': hash,
       'salt': base64Encode(salt),
+      'phone': '',
+      'address': '',
+      'city': '',
+      'createdAt': DateTime.now().toIso8601String(),
     };
 
     _users.add(user);
 
     try {
-      await _prefs.setString(usersKey, jsonEncode(_users));
+      await saveUsers();
     } catch (_) {
       _users.remove(user);
       rethrow;
@@ -95,9 +141,15 @@ class AuthService {
     for (final user in _users) {
       if (user['email'] == email) {
         final salt = base64Decode(user['salt']!);
+
         final hash = await hashPassword(password, salt);
 
-        return user['password'] == hash;
+        if (user['password'] == hash) {
+          _currentEmail = email;
+          return true;
+        }
+
+        return false;
       }
     }
 
@@ -107,14 +159,99 @@ class AuthService {
   static Future<void> rememberSession(String email) async {
     email = email.trim().toLowerCase();
 
+    if (_currentEmail != email) {
+      throw StateError('Session invalide.');
+    }
+
     await _prefs.setString(sessionKey, email);
 
     _rememberedEmail = email;
+  }
+
+  static Future<void> forgetRememberedSession() async {
+    await _prefs.remove(sessionKey);
+
+    _rememberedEmail = null;
+  }
+
+  static Future<bool> updateProfile({
+    required String name,
+    required String phone,
+    required String address,
+    required String city,
+  }) async {
+    final user = _activeUser;
+
+    if (user == null || name.trim().isEmpty) {
+      return false;
+    }
+
+    final backup = Map<String, String>.from(user);
+
+    user['name'] = name.trim();
+    user['phone'] = phone.trim();
+    user['address'] = address.trim();
+    user['city'] = city.trim();
+
+    try {
+      await saveUsers();
+      return true;
+    } catch (_) {
+      user
+        ..clear()
+        ..addAll(backup);
+
+      rethrow;
+    }
+  }
+
+  static Future<bool> changePassword(
+    String oldPassword,
+    String newPassword,
+  ) async {
+    final user = _activeUser;
+
+    if (user == null || newPassword.length < 8) {
+      return false;
+    }
+
+    final oldSalt = base64Decode(user['salt']!);
+
+    final oldHash = await hashPassword(oldPassword, oldSalt);
+
+    if (user['password'] != oldHash) {
+      return false;
+    }
+
+    final newSalt = generateSalt();
+
+    final newHash = await hashPassword(newPassword, newSalt);
+
+    if (!identical(_activeUser, user)) {
+      return false;
+    }
+
+    final backup = Map<String, String>.from(user);
+
+    user['password'] = newHash;
+    user['salt'] = base64Encode(newSalt);
+
+    try {
+      await saveUsers();
+      return true;
+    } catch (_) {
+      user
+        ..clear()
+        ..addAll(backup);
+
+      rethrow;
+    }
   }
 
   static Future<void> logout() async {
     await _prefs.remove(sessionKey);
 
     _rememberedEmail = null;
+    _currentEmail = null;
   }
 }
