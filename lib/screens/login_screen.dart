@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/auth_service.dart';
 import 'home_screen.dart';
+import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -16,40 +17,87 @@ class _LoginScreenState extends State<LoginScreen> {
   final passwordController = TextEditingController();
 
   bool hidePassword = true;
+  bool isLoading = false;
+  bool rememberMe = false;
 
   final green = const Color(0xFF12372A);
   final gold = const Color(0xFFD4AF37);
 
-  void login() {
+  void openRegister() {
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (context) => const RegisterScreen()),
+    );
+  }
+
+  void showError(String title, String message) {
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        icon: const Icon(Icons.error_outline, size: 60, color: Colors.red),
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> login() async {
+    if (isLoading) return;
+
     if (!formKey.currentState!.validate()) return;
 
-    final success = AuthService.login(
-      emailController.text,
-      passwordController.text,
-    );
+    setState(() {
+      isLoading = true;
+    });
 
-    if (success) {
-      passwordController.clear();
+    try {
+      final success = await AuthService.login(
+        emailController.text,
+        passwordController.text,
+      );
 
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => const HomeScreen()),
+      if (!mounted) return;
+
+      if (success) {
+        if (rememberMe) {
+          await AuthService.rememberSession(emailController.text);
+        } else {
+          await AuthService.logout();
+        }
+
+        if (!mounted) return;
+
+        passwordController.clear();
+
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const HomeScreen()),
+        );
+      } else {
+        showError(
+          'Connexion refusée',
+          'Adresse e-mail ou mot de passe incorrect.',
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+
+      showError(
+        'Erreur de connexion',
+        'Une erreur est survenue. Veuillez réessayer.',
       );
-    } else {
-      showDialog(
-        context: context,
-        builder: (context) => AlertDialog(
-          icon: const Icon(Icons.error_outline, size: 60, color: Colors.red),
-          title: const Text('Connexion refusée'),
-          content: const Text('Adresse e-mail ou mot de passe incorrect.'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('OK'),
-            ),
-          ],
-        ),
-      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
     }
   }
 
@@ -149,6 +197,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     TextFormField(
                       controller: emailController,
+                      enabled: !isLoading,
                       keyboardType: TextInputType.emailAddress,
                       decoration: const InputDecoration(
                         labelText: 'Adresse e-mail',
@@ -167,6 +216,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     TextFormField(
                       controller: passwordController,
+                      enabled: !isLoading,
                       obscureText: hidePassword,
                       decoration: InputDecoration(
                         labelText: 'Mot de passe',
@@ -193,7 +243,30 @@ class _LoginScreenState extends State<LoginScreen> {
                       },
                     ),
 
-                    const SizedBox(height: 25),
+                    const SizedBox(height: 10),
+
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      activeColor: green,
+                      value: rememberMe,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      title: Text(
+                        'Se souvenir de moi',
+                        style: TextStyle(
+                          color: green,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      onChanged: isLoading
+                          ? null
+                          : (value) {
+                              setState(() {
+                                rememberMe = value ?? false;
+                              });
+                            },
+                    ),
+
+                    const SizedBox(height: 15),
 
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
@@ -204,21 +277,36 @@ class _LoginScreenState extends State<LoginScreen> {
                           borderRadius: BorderRadius.circular(15),
                         ),
                       ),
-                      onPressed: login,
-                      child: const Text(
-                        'Se connecter',
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                      onPressed: isLoading ? null : login,
+                      child: isLoading
+                          ? SizedBox(
+                              height: 24,
+                              width: 24,
+                              child: CircularProgressIndicator(
+                                color: gold,
+                                strokeWidth: 3,
+                              ),
+                            )
+                          : const Text(
+                              'Se connecter',
+                              style: TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                     ),
 
                     const SizedBox(height: 15),
 
                     TextButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text("Pas encore de compte ? S'inscrire"),
+                      onPressed: isLoading ? null : openRegister,
+                      child: Text(
+                        "Pas encore de compte ? S'inscrire",
+                        style: TextStyle(
+                          color: green,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
                   ],
                 ),

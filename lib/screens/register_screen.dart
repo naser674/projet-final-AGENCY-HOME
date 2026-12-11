@@ -19,12 +19,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   bool hidePassword = true;
   bool accepted = false;
+  bool isLoading = false;
 
   final green = const Color(0xFF12372A);
   final gold = const Color(0xFFD4AF37);
 
   void openLogin() {
-    Navigator.push(
+    Navigator.pushReplacement(
       context,
       MaterialPageRoute(builder: (context) => const LoginScreen()),
     );
@@ -60,7 +61,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 
-  void createAccount() {
+  Future<void> createAccount() async {
+    if (isLoading) return;
+
     if (!formKey.currentState!.validate()) return;
 
     if (!accepted) {
@@ -68,24 +71,42 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
 
-    final success = AuthService.register(
-      nameController.text,
-      emailController.text,
-      passwordController.text,
-    );
+    setState(() {
+      isLoading = true;
+    });
 
-    if (success) {
-      showMessage(
-        'Inscription réussie !',
-        'Bienvenue ${nameController.text} ! Votre compte de test a été créé.',
-        true,
+    try {
+      final success = await AuthService.register(
+        nameController.text,
+        emailController.text,
+        passwordController.text,
       );
-    } else {
-      showMessage(
-        'Inscription impossible',
-        'Cette adresse e-mail est déjà utilisée.',
-        false,
-      );
+
+      if (!mounted) return;
+
+      if (success) {
+        showMessage(
+          'Inscription réussie !',
+          'Bienvenue ${nameController.text} ! Votre compte a été enregistré.',
+          true,
+        );
+      } else {
+        showMessage(
+          'Inscription impossible',
+          'Cette adresse e-mail est déjà utilisée.',
+          false,
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+
+      showMessage('Erreur', 'Impossible de sauvegarder votre compte.', false);
+    } finally {
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
     }
   }
 
@@ -159,6 +180,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                     TextFormField(
                       controller: nameController,
+                      enabled: !isLoading,
                       decoration: const InputDecoration(
                         labelText: 'Nom complet',
                         prefixIcon: Icon(Icons.person_outline),
@@ -176,6 +198,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                     TextFormField(
                       controller: emailController,
+                      enabled: !isLoading,
                       keyboardType: TextInputType.emailAddress,
                       decoration: const InputDecoration(
                         labelText: 'Adresse e-mail',
@@ -196,6 +219,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                     TextFormField(
                       controller: passwordController,
+                      enabled: !isLoading,
                       obscureText: hidePassword,
                       decoration: InputDecoration(
                         labelText: 'Mot de passe',
@@ -233,11 +257,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         "J'accepte les conditions d'utilisation.",
                         style: TextStyle(fontSize: 13),
                       ),
-                      onChanged: (value) {
-                        setState(() {
-                          accepted = value ?? false;
-                        });
-                      },
+                      onChanged: isLoading
+                          ? null
+                          : (value) {
+                              setState(() {
+                                accepted = value ?? false;
+                              });
+                            },
                     ),
 
                     const SizedBox(height: 15),
@@ -251,20 +277,29 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           borderRadius: BorderRadius.circular(15),
                         ),
                       ),
-                      onPressed: createAccount,
-                      child: const Text(
-                        'Créer mon compte',
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                      onPressed: isLoading ? null : createAccount,
+                      child: isLoading
+                          ? SizedBox(
+                              height: 24,
+                              width: 24,
+                              child: CircularProgressIndicator(
+                                color: gold,
+                                strokeWidth: 3,
+                              ),
+                            )
+                          : const Text(
+                              'Créer mon compte',
+                              style: TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                     ),
 
                     const SizedBox(height: 15),
 
                     TextButton(
-                      onPressed: openLogin,
+                      onPressed: isLoading ? null : openLogin,
                       child: Text(
                         'Déjà un compte ? Se connecter',
                         style: TextStyle(
