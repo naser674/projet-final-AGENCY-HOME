@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../data/properties_data.dart';
 import '../services/auth_service.dart';
+
 import 'login_screen.dart';
 import 'details_screen.dart';
 import 'search_screen.dart';
@@ -19,28 +21,9 @@ class _HomeScreenState extends State<HomeScreen> {
   bool buying = true;
   bool isLoggingOut = false;
 
-  final List<Map<String, String>> properties = [
-    {
-      'name': 'La villa des Oliviers',
-      'city': 'Bordeaux - Caudéran',
-      'price': '685 000 €',
-      'image': 'assets/images/villa.jpg',
-      'surface': '145 m²',
-      'rooms': '5 pièces',
-      'bedrooms': '3 chambres',
-      'type': 'vente',
-    },
-    {
-      'name': "L'appartement des Chartrons",
-      'city': 'Bordeaux - Chartrons',
-      'price': '1 250 € / mois',
-      'image': 'assets/images/appartement.jpg',
-      'surface': '68 m²',
-      'rooms': '2 pièces',
-      'bedrooms': '2 chambres',
-      'type': 'location',
-    },
-  ];
+  String selectedCity = 'Toutes les villes';
+
+  final List<Map<String, String>> properties = PropertiesData.properties;
 
   void openSearch() {
     Navigator.push(
@@ -112,6 +95,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   width: double.infinity,
                   fit: BoxFit.cover,
                 ),
+
                 Positioned(
                   top: 15,
                   left: 15,
@@ -133,8 +117,31 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 ),
+
+                Positioned(
+                  top: 15,
+                  right: 15,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      property['category']!,
+                      style: TextStyle(
+                        color: green,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
               ],
             ),
+
             Padding(
               padding: const EdgeInsets.all(20),
               child: Column(
@@ -165,9 +172,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       const Icon(
                         Icons.location_on_outlined,
-                        size: 17,
+                        size: 18,
                         color: Colors.grey,
                       ),
+                      const SizedBox(width: 5),
                       Expanded(child: Text(property['city']!)),
                     ],
                   ),
@@ -175,12 +183,48 @@ class _HomeScreenState extends State<HomeScreen> {
                   const Divider(height: 30),
 
                   Wrap(
-                    spacing: 15,
-                    runSpacing: 8,
+                    spacing: 18,
+                    runSpacing: 12,
                     children: [
-                      Text(property['surface']!),
-                      Text(property['rooms']!),
-                      Text(property['bedrooms']!),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.square_foot, color: green, size: 20),
+                          const SizedBox(width: 5),
+                          Text(property['surface']!),
+                        ],
+                      ),
+
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.meeting_room_outlined,
+                            color: green,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 5),
+                          Text(property['rooms']!),
+                        ],
+                      ),
+
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.bed_outlined, color: green, size: 20),
+                          const SizedBox(width: 5),
+                          Text(property['bedrooms']!),
+                        ],
+                      ),
+
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.bathtub_outlined, color: green, size: 20),
+                          const SizedBox(width: 5),
+                          Text("${property['bathrooms']} SDB"),
+                        ],
+                      ),
                     ],
                   ),
 
@@ -213,11 +257,15 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final filteredProperties = properties
-        .where(
-          (property) => property['type'] == (buying ? 'vente' : 'location'),
-        )
-        .toList();
+    final filteredProperties = properties.where((property) {
+      final matchesType = property['type'] == (buying ? 'vente' : 'location');
+
+      final matchesCity =
+          selectedCity == 'Toutes les villes' ||
+          property['ville'] == selectedCity;
+
+      return matchesType && matchesCity;
+    }).toList();
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5EFE6),
@@ -225,6 +273,7 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         backgroundColor: const Color(0xFFF5EFE6),
         automaticallyImplyLeading: false,
+
         title: Row(
           children: [
             Icon(Icons.home_work_rounded, color: green),
@@ -262,96 +311,165 @@ class _HomeScreenState extends State<HomeScreen> {
 
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 650),
+          constraints: const BoxConstraints(maxWidth: 750),
 
-          child: ListView(
+          child: ListView.builder(
             padding: const EdgeInsets.all(24),
+            itemCount: filteredProperties.length + 1,
 
-            children: [
-              const Text('Bienvenue chez Agency Home'),
+            itemBuilder: (context, index) {
+              if (index > 0) {
+                return propertyCard(filteredProperties[index - 1]);
+              }
 
-              const SizedBox(height: 10),
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
 
-              Text(
-                'Trouvez votre prochain chez-vous.',
-                style: TextStyle(
-                  fontSize: 32,
-                  fontWeight: FontWeight.bold,
-                  color: green,
-                ),
-              ),
-
-              const SizedBox(height: 25),
-
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: green,
-                  padding: const EdgeInsets.all(18),
-                  side: BorderSide(color: green),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                ),
-                onPressed: openSearch,
-                icon: const Icon(Icons.search),
-                label: const Text(
-                  'Rechercher un bien',
-                  style: TextStyle(fontSize: 16),
-                ),
-              ),
-
-              const SizedBox(height: 25),
-
-              Row(
                 children: [
-                  Expanded(
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: buying ? green : Colors.white,
-                        foregroundColor: buying ? gold : green,
-                        padding: const EdgeInsets.all(16),
-                      ),
-                      onPressed: () {
-                        setState(() => buying = true);
-                      },
-                      child: const Text('Acheter'),
+                  const Text('Bienvenue chez Agency Home'),
+
+                  const SizedBox(height: 10),
+
+                  Text(
+                    'Trouvez votre prochain chez-vous.',
+                    style: TextStyle(
+                      fontSize: 32,
+                      fontWeight: FontWeight.bold,
+                      color: green,
                     ),
                   ),
 
-                  const SizedBox(width: 12),
+                  const SizedBox(height: 12),
 
-                  Expanded(
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: buying ? Colors.white : green,
-                        foregroundColor: buying ? green : gold,
-                        padding: const EdgeInsets.all(16),
+                  Text(
+                    '${properties.length} propriétés disponibles '
+                    'dans ${PropertiesData.cities.length} villes.',
+                    style: const TextStyle(color: Colors.grey, fontSize: 15),
+                  ),
+
+                  const SizedBox(height: 25),
+
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: green,
+                      padding: const EdgeInsets.all(18),
+                      side: BorderSide(color: green),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(15),
                       ),
-                      onPressed: () {
-                        setState(() => buying = false);
-                      },
-                      child: const Text('Louer'),
+                    ),
+                    onPressed: openSearch,
+                    icon: const Icon(Icons.search),
+                    label: const Text(
+                      'Rechercher un bien',
+                      style: TextStyle(fontSize: 16),
                     ),
                   ),
+
+                  const SizedBox(height: 25),
+
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: buying ? green : Colors.white,
+                            foregroundColor: buying ? gold : green,
+                            padding: const EdgeInsets.all(16),
+                          ),
+                          onPressed: () {
+                            setState(() {
+                              buying = true;
+                            });
+                          },
+                          child: const Text('Acheter'),
+                        ),
+                      ),
+
+                      const SizedBox(width: 12),
+
+                      Expanded(
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: buying ? Colors.white : green,
+                            foregroundColor: buying ? green : gold,
+                            padding: const EdgeInsets.all(16),
+                          ),
+                          onPressed: () {
+                            setState(() {
+                              buying = false;
+                            });
+                          },
+                          child: const Text('Louer'),
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 25),
+
+                  DropdownButtonFormField<String>(
+                    initialValue: selectedCity,
+                    isExpanded: true,
+
+                    decoration: InputDecoration(
+                      labelText: 'Choisir une ville',
+                      prefixIcon: Icon(Icons.location_city, color: green),
+                      filled: true,
+                      fillColor: Colors.white,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                    ),
+
+                    items: [
+                      const DropdownMenuItem(
+                        value: 'Toutes les villes',
+                        child: Text('Toutes les villes'),
+                      ),
+
+                      ...PropertiesData.cities.map(
+                        (city) =>
+                            DropdownMenuItem(value: city, child: Text(city)),
+                      ),
+                    ],
+
+                    onChanged: (value) {
+                      setState(() {
+                        selectedCity = value ?? 'Toutes les villes';
+                      });
+                    },
+                  ),
+
+                  const SizedBox(height: 30),
+
+                  Text(
+                    buying ? 'Nos biens à vendre' : 'Nos biens à louer',
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: green,
+                    ),
+                  ),
+
+                  const SizedBox(height: 8),
+
+                  Text(
+                    '${filteredProperties.length} propriétés trouvées',
+                    style: const TextStyle(color: Colors.grey, fontSize: 15),
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  if (filteredProperties.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.all(30),
+                      child: Center(child: Text('Aucun bien disponible.')),
+                    ),
                 ],
-              ),
-
-              const SizedBox(height: 30),
-
-              Text(
-                buying ? 'Nos biens à vendre' : 'Nos biens à louer',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: green,
-                ),
-              ),
-
-              const SizedBox(height: 15),
-
-              ...filteredProperties.map(propertyCard),
-            ],
+              );
+            },
           ),
         ),
       ),
