@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../data/properties_data.dart';
 import '../services/auth_service.dart';
+
 import 'details_screen.dart';
+import 'add_property_screen.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -30,25 +32,42 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       properties.where((p) => p['type'] == 'location').length;
 
   List<Map<String, String>> get filteredProperties {
-    return properties.where((property) {
-      final text = [
-        property['name'],
-        property['city'],
-        property['reference'],
-        property['category'],
-      ].join(' ').toLowerCase();
+    return properties
+        .where((property) {
+          final text = [
+            property['name'],
+            property['city'],
+            property['reference'],
+            property['category'],
+          ].join(' ').toLowerCase();
 
-      final matchesSearch = text.contains(search.trim().toLowerCase());
+          final matchesSearch = text.contains(search.trim().toLowerCase());
 
-      final matchesCity =
-          selectedCity == 'Toutes les villes' ||
-          property['ville'] == selectedCity;
+          final matchesCity =
+              selectedCity == 'Toutes les villes' ||
+              property['ville'] == selectedCity;
 
-      final matchesType =
-          selectedType == 'Tous' || property['type'] == selectedType;
+          final matchesType =
+              selectedType == 'Tous' || property['type'] == selectedType;
 
-      return matchesSearch && matchesCity && matchesType;
-    }).toList();
+          return matchesSearch && matchesCity && matchesType;
+        })
+        .toList()
+        .reversed
+        .toList();
+  }
+
+  Future<void> openAddProperty() async {
+    if (!AuthService.isAdmin) return;
+
+    await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (context) => const AddPropertyScreen()),
+    );
+
+    if (!mounted) return;
+
+    setState(() {});
   }
 
   void openDetails(Map<String, String> property) {
@@ -77,16 +96,15 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
         content: SizedBox(
           width: 550,
+          height: 350,
 
           child: ListView.separated(
-            shrinkWrap: true,
             itemCount: users.length,
 
             separatorBuilder: (context, index) => const Divider(),
 
             itemBuilder: (context, index) {
               final user = users[index];
-
               final admin = user['role'] == 'admin';
 
               return ListTile(
@@ -95,7 +113,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
                   child: Icon(
                     admin ? Icons.admin_panel_settings : Icons.person,
-
                     color: gold,
                   ),
                 ),
@@ -125,7 +142,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   Widget sectionTitle(String title) {
     return Text(
       title,
-
       style: const TextStyle(
         color: green,
         fontSize: 24,
@@ -157,7 +173,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
           const Text(
             'Espace administrateur',
-
             textAlign: TextAlign.center,
 
             style: TextStyle(
@@ -181,10 +196,83 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
           const Text(
             'Gérez votre agence immobilière Agency Home.',
-
             textAlign: TextAlign.center,
 
             style: TextStyle(color: Colors.white70, fontSize: 14),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget addPropertyCard() {
+    return Container(
+      padding: const EdgeInsets.all(25),
+
+      decoration: BoxDecoration(
+        color: green,
+
+        borderRadius: BorderRadius.circular(22),
+
+        border: Border.all(color: gold, width: 2),
+      ),
+
+      child: Column(
+        children: [
+          const Icon(Icons.add_home_work_outlined, color: gold, size: 60),
+
+          const SizedBox(height: 15),
+
+          const Text(
+            'Publier une nouvelle annonce',
+
+            textAlign: TextAlign.center,
+
+            style: TextStyle(
+              color: gold,
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+
+          const SizedBox(height: 10),
+
+          const Text(
+            'Ajoutez un nouveau bien immobilier '
+            'au catalogue Agency Home.',
+
+            textAlign: TextAlign.center,
+
+            style: TextStyle(color: Colors.white, fontSize: 15),
+          ),
+
+          const SizedBox(height: 20),
+
+          SizedBox(
+            width: double.infinity,
+
+            child: ElevatedButton.icon(
+              onPressed: openAddProperty,
+
+              icon: const Icon(Icons.add),
+
+              label: const Text(
+                'Ajouter une propriété',
+
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+              ),
+
+              style: ElevatedButton.styleFrom(
+                backgroundColor: gold,
+                foregroundColor: green,
+
+                padding: const EdgeInsets.all(18),
+
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(15),
+                ),
+              ),
+            ),
           ),
         ],
       ),
@@ -233,7 +321,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
               Text(
                 title,
-
                 textAlign: TextAlign.center,
 
                 style: const TextStyle(color: Colors.grey, fontSize: 14),
@@ -258,6 +345,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
           mainAxisSpacing: 10,
           crossAxisSpacing: 10,
+
           mainAxisExtent: 200,
 
           children: [
@@ -334,15 +422,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
 
           children: [
-            const Text(
-              'Répartition des propriétés',
-
-              style: TextStyle(
-                color: green,
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+            sectionTitle('Répartition des propriétés'),
 
             const SizedBox(height: 25),
 
@@ -406,15 +486,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
 
           children: [
-            const Text(
-              'Propriétés par ville',
-
-              style: TextStyle(
-                color: green,
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+            sectionTitle('Propriétés par ville'),
 
             const SizedBox(height: 15),
 
@@ -431,7 +503,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     Expanded(
                       child: LinearProgressIndicator(
                         value: totalProperties == 0
-                            ? 0
+                            ? 0.0
                             : count / totalProperties,
 
                         minHeight: 10,
@@ -549,6 +621,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   Widget propertyTile(Map<String, String> property) {
     return Card(
       color: Colors.white,
+
       margin: const EdgeInsets.only(bottom: 12),
 
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
@@ -664,10 +737,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
             const Text(
               'Accès réservé aux administrateurs.',
-
               textAlign: TextAlign.center,
-
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
 
             const SizedBox(height: 20),
@@ -700,6 +770,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
         actions: [
           IconButton(
+            tooltip: 'Ajouter une propriété',
+            onPressed: openAddProperty,
+            icon: const Icon(Icons.add_circle_outline),
+          ),
+
+          IconButton(
             tooltip: 'Utilisateurs',
             onPressed: showUsers,
             icon: const Icon(Icons.people_outline),
@@ -717,12 +793,21 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         ],
       ),
 
+      floatingActionButton: FloatingActionButton(
+        onPressed: openAddProperty,
+        tooltip: 'Ajouter une propriété',
+        backgroundColor: green,
+        foregroundColor: gold,
+        child: const Icon(Icons.add),
+      ),
+
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1100),
 
           child: ListView.builder(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
+
             itemCount: results.length + 1,
 
             itemBuilder: (context, index) {
@@ -735,6 +820,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
                 children: [
                   header(),
+
+                  const SizedBox(height: 25),
+
+                  addPropertyCard(),
 
                   const SizedBox(height: 30),
 
