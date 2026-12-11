@@ -32,6 +32,7 @@ class _HomeScreenState extends State<HomeScreen> {
   bool savingFavorite = false;
 
   String selectedCity = 'Toutes les villes';
+  String selectedStatus = 'Tous';
 
   @override
   void initState() {
@@ -186,9 +187,91 @@ class _HomeScreenState extends State<HomeScreen> {
         .join();
   }
 
+  Color statusColor(String status) {
+    switch (status) {
+      case 'Vendu':
+        return Colors.red.shade800;
+
+      case 'Déjà loué':
+        return Colors.blue.shade800;
+
+      case 'Réservé':
+        return Colors.orange.shade900;
+
+      default:
+        return green;
+    }
+  }
+
+  IconData statusIcon(String status) {
+    switch (status) {
+      case 'Vendu':
+        return Icons.sell_outlined;
+
+      case 'Déjà loué':
+        return Icons.key;
+
+      case 'Réservé':
+        return Icons.schedule;
+
+      default:
+        return Icons.check_circle_outline;
+    }
+  }
+
+  List<String> get statuses => [
+    'Tous',
+    'Disponible',
+    'Réservé',
+    if (buying) 'Vendu',
+    if (!buying) 'Déjà loué',
+  ];
+
+  void changeTransaction(bool value) {
+    setState(() {
+      buying = value;
+
+      if (!statuses.contains(selectedStatus)) {
+        selectedStatus = 'Tous';
+      }
+    });
+  }
+
+  Widget statusBadge(String status) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+
+      decoration: BoxDecoration(
+        color: statusColor(status),
+        borderRadius: BorderRadius.circular(20),
+      ),
+
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+
+        children: [
+          Icon(statusIcon(status), color: Colors.white, size: 17),
+
+          const SizedBox(width: 6),
+
+          Text(
+            status.toUpperCase(),
+
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+              fontSize: 12,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget characteristic(IconData icon, String value) {
     return Row(
       mainAxisSize: MainAxisSize.min,
+
       children: [
         Icon(icon, color: green, size: 20),
         const SizedBox(width: 5),
@@ -219,6 +302,7 @@ class _HomeScreenState extends State<HomeScreen> {
               isFavorite ? Icons.favorite : Icons.favorite_border,
 
               color: isFavorite ? Colors.red : green,
+
               size: 27,
             ),
           ),
@@ -228,6 +312,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget propertyCard(Map<String, String> property) {
+    final status = property['status'] ?? 'Disponible';
+
+    final available = status == 'Disponible';
+
     return Card(
       margin: const EdgeInsets.only(bottom: 25),
       elevation: 5,
@@ -245,26 +333,34 @@ class _HomeScreenState extends State<HomeScreen> {
               GestureDetector(
                 onTap: () => openDetails(property),
 
-                child: Image.asset(
-                  property['image']!,
-                  height: 280,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
+                child: ColorFiltered(
+                  colorFilter: ColorFilter.mode(
+                    available ? Colors.transparent : Colors.black26,
 
-                  errorBuilder: (context, error, stack) {
-                    return Container(
-                      height: 280,
-                      color: beige,
+                    BlendMode.darken,
+                  ),
 
-                      child: const Center(
-                        child: Icon(
-                          Icons.home_work_outlined,
-                          size: 80,
-                          color: green,
+                  child: Image.asset(
+                    property['image']!,
+                    height: 280,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+
+                    errorBuilder: (context, error, stack) {
+                      return Container(
+                        height: 280,
+                        color: beige,
+
+                        child: const Center(
+                          child: Icon(
+                            Icons.home_work_outlined,
+                            size: 80,
+                            color: green,
+                          ),
                         ),
-                      ),
-                    );
-                  },
+                      );
+                    },
+                  ),
                 ),
               ),
 
@@ -284,7 +380,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
 
                   child: Text(
-                    property['type'] == 'vente' ? 'À VENDRE' : 'À LOUER',
+                    property['type'] == 'vente' ? 'VENTE' : 'LOCATION',
 
                     style: const TextStyle(
                       color: gold,
@@ -296,31 +392,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
               Positioned(top: 15, right: 15, child: favoriteButton(property)),
 
-              Positioned(
-                bottom: 15,
-                left: 15,
-
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 15,
-                    vertical: 8,
-                  ),
-
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-
-                  child: Text(
-                    property['category'] ?? '',
-
-                    style: const TextStyle(
-                      color: green,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ),
+              Positioned(bottom: 15, left: 15, child: statusBadge(status)),
             ],
           ),
 
@@ -331,6 +403,17 @@ class _HomeScreenState extends State<HomeScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
 
               children: [
+                Text(
+                  property['category'] ?? '',
+
+                  style: const TextStyle(
+                    color: Colors.grey,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+
+                const SizedBox(height: 8),
+
                 Text(
                   property['price']!,
 
@@ -390,6 +473,43 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ],
                 ),
+
+                if (!available) ...[
+                  const SizedBox(height: 20),
+
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(15),
+
+                    decoration: BoxDecoration(
+                      color: beige,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+
+                    child: Row(
+                      children: [
+                        Icon(Icons.info_outline, color: statusColor(status)),
+
+                        const SizedBox(width: 10),
+
+                        Expanded(
+                          child: Text(
+                            status == 'Vendu'
+                                ? 'Cette propriété est vendue.'
+                                : status == 'Déjà loué'
+                                ? 'Cette propriété est déjà louée.'
+                                : 'Cette propriété est indisponible.',
+
+                            style: TextStyle(
+                              color: statusColor(status),
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
 
                 const SizedBox(height: 20),
 
@@ -526,7 +646,9 @@ class _HomeScreenState extends State<HomeScreen> {
             navigationButton(
               Icons.favorite_border,
               'Favoris',
+
               favoritesReady && !savingFavorite ? openFavorites : null,
+
               false,
             ),
 
@@ -703,17 +825,131 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  InputDecoration filterDecoration(String title, IconData icon) {
+    return InputDecoration(
+      labelText: title,
+
+      prefixIcon: Icon(icon, color: green),
+
+      filled: true,
+      fillColor: Colors.white,
+
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)),
+    );
+  }
+
+  Widget filters() {
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: ElevatedButton(
+                onPressed: () => changeTransaction(true),
+
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: buying ? green : Colors.white,
+
+                  foregroundColor: buying ? gold : green,
+
+                  padding: const EdgeInsets.all(16),
+                ),
+
+                child: const Text('Acheter'),
+              ),
+            ),
+
+            const SizedBox(width: 12),
+
+            Expanded(
+              child: ElevatedButton(
+                onPressed: () => changeTransaction(false),
+
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: buying ? Colors.white : green,
+
+                  foregroundColor: buying ? green : gold,
+
+                  padding: const EdgeInsets.all(16),
+                ),
+
+                child: const Text('Louer'),
+              ),
+            ),
+          ],
+        ),
+
+        const SizedBox(height: 25),
+
+        DropdownButtonFormField<String>(
+          initialValue: selectedCity,
+          isExpanded: true,
+
+          decoration: filterDecoration(
+            'Choisir une ville',
+            Icons.location_city,
+          ),
+
+          items: ['Toutes les villes', ...PropertiesData.cities].map((city) {
+            return DropdownMenuItem(value: city, child: Text(city));
+          }).toList(),
+
+          onChanged: (value) {
+            setState(() {
+              selectedCity = value ?? 'Toutes les villes';
+            });
+          },
+        ),
+
+        const SizedBox(height: 15),
+
+        DropdownButtonFormField<String>(
+          key: ValueKey('$buying-$selectedStatus'),
+          initialValue: selectedStatus,
+          isExpanded: true,
+
+          decoration: filterDecoration(
+            'Disponibilité',
+            Icons.fact_check_outlined,
+          ),
+
+          items: statuses.map((status) {
+            return DropdownMenuItem(
+              value: status,
+              child: Text(status == 'Tous' ? 'Tous les statuts' : status),
+            );
+          }).toList(),
+
+          onChanged: (value) {
+            setState(() {
+              selectedStatus = value ?? 'Tous';
+            });
+          },
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final filteredProperties = properties.where((property) {
-      final matchesType = property['type'] == (buying ? 'vente' : 'location');
+    final filteredProperties = properties
+        .where((property) {
+          final matchesType =
+              property['type'] == (buying ? 'vente' : 'location');
 
-      final matchesCity =
-          selectedCity == 'Toutes les villes' ||
-          property['ville'] == selectedCity;
+          final matchesCity =
+              selectedCity == 'Toutes les villes' ||
+              property['ville'] == selectedCity;
 
-      return matchesType && matchesCity;
-    }).toList();
+          final matchesStatus =
+              selectedStatus == 'Tous' ||
+              (property['status'] ?? 'Disponible') == selectedStatus;
+
+          return matchesType && matchesCity && matchesStatus;
+        })
+        .toList()
+        .reversed
+        .toList();
 
     return Scaffold(
       backgroundColor: beige,
@@ -781,7 +1017,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
             itemBuilder: (context, index) {
               if (index > 0) {
-                return propertyCard(filteredProperties[index - 1]);
+                final property = filteredProperties[index - 1];
+
+                return propertyCard(property);
               }
 
               return Column(
@@ -851,94 +1089,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
                   const SizedBox(height: 25),
 
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ElevatedButton(
-                          onPressed: () {
-                            setState(() {
-                              buying = true;
-                            });
-                          },
-
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: buying ? green : Colors.white,
-
-                            foregroundColor: buying ? gold : green,
-
-                            padding: const EdgeInsets.all(16),
-                          ),
-
-                          child: const Text('Acheter'),
-                        ),
-                      ),
-
-                      const SizedBox(width: 12),
-
-                      Expanded(
-                        child: ElevatedButton(
-                          onPressed: () {
-                            setState(() {
-                              buying = false;
-                            });
-                          },
-
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: buying ? Colors.white : green,
-
-                            foregroundColor: buying ? green : gold,
-
-                            padding: const EdgeInsets.all(16),
-                          ),
-
-                          child: const Text('Louer'),
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 25),
-
-                  DropdownButtonFormField<String>(
-                    initialValue: selectedCity,
-                    isExpanded: true,
-
-                    decoration: InputDecoration(
-                      labelText: 'Choisir une ville',
-
-                      prefixIcon: const Icon(Icons.location_city, color: green),
-
-                      filled: true,
-                      fillColor: Colors.white,
-
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(15),
-                      ),
-                    ),
-
-                    items: [
-                      const DropdownMenuItem(
-                        value: 'Toutes les villes',
-                        child: Text('Toutes les villes'),
-                      ),
-
-                      ...PropertiesData.cities.map(
-                        (city) =>
-                            DropdownMenuItem(value: city, child: Text(city)),
-                      ),
-                    ],
-
-                    onChanged: (value) {
-                      setState(() {
-                        selectedCity = value ?? 'Toutes les villes';
-                      });
-                    },
-                  ),
+                  filters(),
 
                   const SizedBox(height: 30),
 
                   Text(
-                    buying ? 'Nos biens à vendre' : 'Nos biens à louer',
+                    buying
+                        ? 'Nos annonces de vente'
+                        : 'Nos annonces de location',
 
                     style: const TextStyle(
                       fontSize: 24,
@@ -962,7 +1120,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     const Padding(
                       padding: EdgeInsets.all(30),
 
-                      child: Center(child: Text('Aucun bien disponible.')),
+                      child: Center(
+                        child: Text('Aucune propriété correspondante.'),
+                      ),
                     ),
                 ],
               );
