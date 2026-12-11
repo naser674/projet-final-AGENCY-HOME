@@ -8,6 +8,7 @@ import 'reservations_screen.dart';
 import 'login_screen.dart';
 import 'edit_profile_screen.dart';
 import 'change_password_screen.dart';
+import 'admin_dashboard_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -67,8 +68,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  Future<void> openChangePassword() async {
-    await Navigator.push(
+  void openChangePassword() {
+    Navigator.push(
       context,
 
       MaterialPageRoute(builder: (context) => const ChangePasswordScreen()),
@@ -88,6 +89,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
       context,
 
       MaterialPageRoute(builder: (context) => const ReservationsScreen()),
+    );
+  }
+
+  void openAdminDashboard() {
+    if (!AuthService.isAdmin) return;
+
+    Navigator.push(
+      context,
+
+      MaterialPageRoute(builder: (context) => const AdminDashboardScreen()),
     );
   }
 
@@ -120,6 +131,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
             child: const Text(
               'Se déconnecter',
+
               style: TextStyle(color: Colors.red),
             ),
           ),
@@ -232,6 +244,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget profileHeader() {
+    final isAdmin = AuthService.isAdmin;
+
     return Container(
       padding: const EdgeInsets.all(30),
 
@@ -293,13 +307,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
             decoration: BoxDecoration(
               color: gold,
+
               borderRadius: BorderRadius.circular(25),
             ),
 
-            child: const Text(
-              'Client Agency Home',
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
 
-              style: TextStyle(color: green, fontWeight: FontWeight.bold),
+              children: [
+                Icon(
+                  isAdmin ? Icons.admin_panel_settings : Icons.person,
+
+                  color: green,
+                  size: 20,
+                ),
+
+                const SizedBox(width: 8),
+
+                Flexible(
+                  child: Text(
+                    isAdmin ? 'Administrateur' : 'Client Agency Home',
+
+                    style: const TextStyle(
+                      color: green,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
 
@@ -323,6 +358,89 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 borderRadius: BorderRadius.circular(15),
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget adminCard() {
+    return Container(
+      padding: const EdgeInsets.all(25),
+
+      decoration: BoxDecoration(
+        color: green,
+
+        borderRadius: BorderRadius.circular(22),
+
+        border: Border.all(color: gold, width: 2),
+      ),
+
+      child: Column(
+        children: [
+          const Icon(
+            Icons.admin_panel_settings_outlined,
+            size: 65,
+            color: gold,
+          ),
+
+          const SizedBox(height: 15),
+
+          const Text(
+            'Espace administrateur',
+
+            textAlign: TextAlign.center,
+
+            style: TextStyle(
+              color: gold,
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          const Text(
+            'Accédez aux statistiques, aux utilisateurs '
+            'et à la gestion des annonces immobilières.',
+
+            textAlign: TextAlign.center,
+
+            style: TextStyle(color: Colors.white, fontSize: 15),
+          ),
+
+          const SizedBox(height: 20),
+
+          SizedBox(
+            width: double.infinity,
+
+            child: ElevatedButton.icon(
+              onPressed: openAdminDashboard,
+
+              icon: const Icon(Icons.dashboard_outlined),
+
+              label: const Text('Ouvrir le tableau de bord'),
+
+              style: ElevatedButton.styleFrom(
+                backgroundColor: gold,
+                foregroundColor: green,
+                padding: const EdgeInsets.all(18),
+
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(15),
+                ),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          const Text(
+            'Accès réservé aux administrateurs',
+
+            textAlign: TextAlign.center,
+
+            style: TextStyle(color: Colors.white70, fontSize: 12),
           ),
         ],
       ),
@@ -403,10 +521,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
         foregroundColor: gold,
 
         actions: [
+          if (AuthService.isAdmin)
+            IconButton(
+              tooltip: 'Administration',
+
+              onPressed: openAdminDashboard,
+
+              icon: const Icon(Icons.admin_panel_settings),
+            ),
+
           if (AuthService.currentUser != null)
             IconButton(
               tooltip: 'Modifier mon profil',
+
               onPressed: openEditProfile,
+
               icon: const Icon(Icons.edit_outlined),
             ),
         ],
@@ -439,6 +568,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                   children: [
                     profileHeader(),
+
+                    if (AuthService.isAdmin) ...[
+                      const SizedBox(height: 25),
+
+                      adminCard(),
+                    ],
 
                     const SizedBox(height: 30),
 
@@ -524,6 +659,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         'Membre depuis',
                         memberSince,
                       ),
+
+                      const Divider(height: 1),
+
+                      informationTile(
+                        Icons.badge_outlined,
+                        'Type de compte',
+                        AuthService.isAdmin ? 'Administrateur' : 'Client',
+                      ),
                     ]),
 
                     const SizedBox(height: 30),
@@ -587,7 +730,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Colors.red,
-
                         padding: const EdgeInsets.all(20),
 
                         side: const BorderSide(color: Colors.red),
@@ -602,6 +744,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                     const Text(
                       'Agency Home',
+
                       textAlign: TextAlign.center,
 
                       style: TextStyle(
@@ -615,6 +758,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                     const Text(
                       'Votre partenaire immobilier',
+
                       textAlign: TextAlign.center,
 
                       style: TextStyle(color: Colors.grey),
@@ -624,6 +768,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                     const Text(
                       'Version 1.0.0',
+
                       textAlign: TextAlign.center,
 
                       style: TextStyle(color: Colors.grey, fontSize: 12),
