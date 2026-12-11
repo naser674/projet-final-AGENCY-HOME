@@ -5,12 +5,14 @@ import 'screens/home_screen.dart';
 
 import 'services/auth_service.dart';
 import 'services/property_service.dart';
+import 'services/settings_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await AuthService.init();
   await PropertyService.init();
+  await SettingsService.instance.init();
 
   runApp(const MyApp());
 }
@@ -18,20 +20,85 @@ Future<void> main() async {
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
+  static const green = Color(0xFF12372A);
+  static const gold = Color(0xFFD4AF37);
+  static const beige = Color(0xFFF5EFE6);
 
-      title: 'Agency Home',
+  ThemeData lightTheme() {
+    return ThemeData(
+      useMaterial3: true,
 
-      theme: ThemeData(
-        useMaterial3: true,
+      brightness: Brightness.light,
 
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF12372A)),
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: green,
+        brightness: Brightness.light,
       ),
 
-      home: const WelcomeScreen(),
+      scaffoldBackgroundColor: beige,
+
+      appBarTheme: const AppBarTheme(
+        backgroundColor: green,
+        foregroundColor: gold,
+        centerTitle: false,
+      ),
+
+      progressIndicatorTheme: const ProgressIndicatorThemeData(color: green),
+    );
+  }
+
+  ThemeData darkTheme() {
+    return ThemeData(
+      useMaterial3: true,
+
+      brightness: Brightness.dark,
+
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: gold,
+        brightness: Brightness.dark,
+        surface: const Color(0xFF20332A),
+      ),
+
+      scaffoldBackgroundColor: const Color(0xFF121C18),
+
+      appBarTheme: const AppBarTheme(
+        backgroundColor: green,
+        foregroundColor: gold,
+        centerTitle: false,
+      ),
+
+      cardTheme: const CardThemeData(color: Color(0xFF20332A)),
+
+      dialogTheme: const DialogThemeData(backgroundColor: Color(0xFF20332A)),
+
+      dividerTheme: const DividerThemeData(color: Colors.white24),
+
+      progressIndicatorTheme: const ProgressIndicatorThemeData(color: gold),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = SettingsService.instance;
+
+    return ListenableBuilder(
+      listenable: settings,
+
+      builder: (context, child) {
+        return MaterialApp(
+          debugShowCheckedModeBanner: false,
+
+          title: 'Agency Home',
+
+          theme: lightTheme(),
+
+          darkTheme: darkTheme(),
+
+          themeMode: settings.themeMode,
+
+          home: const WelcomeScreen(),
+        );
+      },
     );
   }
 }
@@ -136,6 +203,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                         BoxShadow(
                           color: Colors.black54,
                           blurRadius: 30,
+
                           offset: Offset(12, 20),
                         ),
                       ],
@@ -149,7 +217,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                       shadows: [
                         Shadow(
                           color: Colors.black38,
+
                           offset: Offset(4, 5),
+
                           blurRadius: 8,
                         ),
                       ],
@@ -160,6 +230,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
 
                   const Text(
                     'AGENCY HOME',
+
+                    textAlign: TextAlign.center,
 
                     style: TextStyle(
                       fontSize: 32,
