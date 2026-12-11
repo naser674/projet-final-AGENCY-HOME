@@ -23,6 +23,7 @@ class _MapScreenState extends State<MapScreen> {
 
   String selectedCity = 'Toutes les villes';
   String selectedType = 'Tous';
+  String selectedStatus = 'Tous';
 
   bool mapReady = false;
 
@@ -101,17 +102,48 @@ class _MapScreenState extends State<MapScreen> {
     'Strasbourg|Centre': LatLng(48.5830, 7.7460),
   };
 
+  List<String> get statuses => [
+    'Tous',
+    'Disponible',
+    'Réservé',
+    if (selectedType != 'location') 'Vendu',
+    if (selectedType != 'vente') 'Déjà loué',
+  ];
+
+  Color statusColor(String status) {
+    switch (status) {
+      case 'Vendu':
+        return Colors.red.shade800;
+      case 'Déjà loué':
+        return Colors.blue.shade800;
+      case 'Réservé':
+        return Colors.orange.shade900;
+      case 'Disponible':
+        return green;
+      default:
+        return Colors.blueGrey.shade800;
+    }
+  }
+
   List<Map<String, String>> get filteredProperties {
-    return properties.where((property) {
-      final matchesCity =
-          selectedCity == 'Toutes les villes' ||
-          property['ville'] == selectedCity;
+    return properties
+        .where((property) {
+          final matchesCity =
+              selectedCity == 'Toutes les villes' ||
+              property['ville'] == selectedCity;
 
-      final matchesType =
-          selectedType == 'Tous' || property['type'] == selectedType;
+          final matchesType =
+              selectedType == 'Tous' || property['type'] == selectedType;
 
-      return matchesCity && matchesType;
-    }).toList();
+          final matchesStatus =
+              selectedStatus == 'Tous' ||
+              (property['status'] ?? 'Disponible') == selectedStatus;
+
+          return matchesCity && matchesType && matchesStatus;
+        })
+        .toList()
+        .reversed
+        .toList();
   }
 
   LatLng? getPosition(Map<String, String> property) {
@@ -141,10 +173,7 @@ class _MapScreenState extends State<MapScreen> {
   void changeCity(String? city) {
     if (city == null) return;
 
-    setState(() {
-      selectedCity = city;
-    });
-
+    setState(() => selectedCity = city);
     recenterMap();
   }
 
@@ -170,6 +199,36 @@ class _MapScreenState extends State<MapScreen> {
     mapController.move(
       camera.center,
       (camera.zoom + amount).clamp(4.0, 18.0).toDouble(),
+    );
+  }
+
+  void resetFilters() {
+    setState(() {
+      selectedCity = 'Toutes les villes';
+      selectedType = 'Tous';
+      selectedStatus = 'Tous';
+    });
+
+    recenterMap();
+  }
+
+  Widget statusBadge(String status) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+
+      decoration: BoxDecoration(
+        color: statusColor(status),
+        borderRadius: BorderRadius.circular(15),
+      ),
+
+      child: Text(
+        status,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 12,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
     );
   }
 
@@ -225,6 +284,8 @@ class _MapScreenState extends State<MapScreen> {
                   itemBuilder: (context, index) {
                     final property = group[index];
 
+                    final status = property['status'] ?? 'Disponible';
+
                     return Card(
                       color: Colors.white,
 
@@ -238,13 +299,13 @@ class _MapScreenState extends State<MapScreen> {
 
                           child: Image.asset(
                             property['image']!,
-                            width: 90,
+                            width: 85,
                             height: 80,
                             fit: BoxFit.cover,
 
                             errorBuilder: (context, error, stack) {
                               return const SizedBox(
-                                width: 90,
+                                width: 85,
 
                                 child: Icon(Icons.home, color: green),
                               );
@@ -262,10 +323,19 @@ class _MapScreenState extends State<MapScreen> {
                           ),
                         ),
 
-                        subtitle: Text(
-                          "${property['name']}\n"
-                          "${property['city']}\n"
-                          "${property['surface']}",
+                        subtitle: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+
+                          children: [
+                            Text(property['name'] ?? ''),
+                            Text(property['city'] ?? ''),
+                            Text(property['surface'] ?? ''),
+                            Text(property['reference'] ?? ''),
+
+                            const SizedBox(height: 8),
+
+                            statusBadge(status),
+                          ],
                         ),
 
                         trailing: const Icon(
@@ -290,13 +360,17 @@ class _MapScreenState extends State<MapScreen> {
 
     if (property == null || !mounted) return;
 
-    Navigator.push(
+    await Navigator.push(
       context,
 
       MaterialPageRoute(
         builder: (context) => DetailsScreen(property: property),
       ),
     );
+
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   List<Marker> buildMarkers() {
@@ -319,6 +393,14 @@ class _MapScreenState extends State<MapScreen> {
 
     return groups.entries.map((entry) {
       final group = entry.value;
+
+      final groupStatuses = group
+          .map((property) => property['status'] ?? 'Disponible')
+          .toSet();
+
+      final markerColor = groupStatuses.length == 1
+          ? statusColor(groupStatuses.first)
+          : statusColor('Mixte');
 
       final label = group.length == 1
           ? group.first['price'] ?? ''
@@ -343,7 +425,7 @@ class _MapScreenState extends State<MapScreen> {
                 ),
 
                 decoration: BoxDecoration(
-                  color: green,
+                  color: markerColor,
 
                   borderRadius: BorderRadius.circular(15),
 
@@ -356,19 +438,18 @@ class _MapScreenState extends State<MapScreen> {
 
                 child: Text(
                   label,
-
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
 
                   style: const TextStyle(
-                    color: gold,
+                    color: Colors.white,
                     fontWeight: FontWeight.bold,
                     fontSize: 12,
                   ),
                 ),
               ),
 
-              const Icon(Icons.location_on, color: green, size: 23),
+              Icon(Icons.location_on, color: markerColor, size: 23),
             ],
           ),
         ),
@@ -384,6 +465,10 @@ class _MapScreenState extends State<MapScreen> {
         onPressed: () {
           setState(() {
             selectedType = value;
+
+            if (!statuses.contains(selectedStatus)) {
+              selectedStatus = 'Tous';
+            }
           });
         },
 
@@ -392,7 +477,7 @@ class _MapScreenState extends State<MapScreen> {
 
           foregroundColor: selected ? gold : green,
 
-          padding: const EdgeInsets.all(15),
+          padding: const EdgeInsets.all(14),
         ),
 
         child: Text(title),
@@ -415,6 +500,152 @@ class _MapScreenState extends State<MapScreen> {
     );
   }
 
+  InputDecoration filterDecoration(String label, IconData icon) {
+    return InputDecoration(
+      labelText: label,
+      prefixIcon: Icon(icon, color: green),
+      filled: true,
+      fillColor: Colors.white,
+
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)),
+    );
+  }
+
+  Widget legendItem(String title, Color color) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+
+      children: [
+        Icon(Icons.circle, size: 12, color: color),
+
+        const SizedBox(width: 5),
+
+        Text(title, style: const TextStyle(fontSize: 12)),
+      ],
+    );
+  }
+
+  Widget legend() {
+    return Wrap(
+      spacing: 15,
+      runSpacing: 8,
+
+      children: [
+        legendItem('Disponible', statusColor('Disponible')),
+
+        legendItem('Réservé', statusColor('Réservé')),
+
+        legendItem('Vendu', statusColor('Vendu')),
+
+        legendItem('Déjà loué', statusColor('Déjà loué')),
+
+        legendItem('Statuts mixtes', statusColor('Mixte')),
+      ],
+    );
+  }
+
+  Widget filters() {
+    return Padding(
+      padding: const EdgeInsets.all(15),
+
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+
+        children: [
+          const Text(
+            'Explorez nos propriétés',
+
+            style: TextStyle(
+              color: green,
+              fontSize: 25,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          DropdownButtonFormField<String>(
+            key: ValueKey(selectedCity),
+            initialValue: selectedCity,
+            isExpanded: true,
+
+            decoration: filterDecoration(
+              'Choisir une ville',
+              Icons.location_city,
+            ),
+
+            items: ['Toutes les villes', ...PropertiesData.cities].map((city) {
+              return DropdownMenuItem(value: city, child: Text(city));
+            }).toList(),
+
+            onChanged: changeCity,
+          ),
+
+          const SizedBox(height: 12),
+
+          Row(
+            children: [
+              transactionButton('Tous', 'Tous'),
+              const SizedBox(width: 8),
+              transactionButton('Acheter', 'vente'),
+              const SizedBox(width: 8),
+              transactionButton('Louer', 'location'),
+            ],
+          ),
+
+          const SizedBox(height: 12),
+
+          DropdownButtonFormField<String>(
+            key: ValueKey('$selectedType-$selectedStatus'),
+
+            initialValue: selectedStatus,
+            isExpanded: true,
+
+            decoration: filterDecoration(
+              'Disponibilité',
+              Icons.fact_check_outlined,
+            ),
+
+            items: statuses.map((status) {
+              return DropdownMenuItem(
+                value: status,
+
+                child: Text(status == 'Tous' ? 'Tous les statuts' : status),
+              );
+            }).toList(),
+
+            onChanged: (value) {
+              setState(() {
+                selectedStatus = value ?? 'Tous';
+              });
+            },
+          ),
+
+          const SizedBox(height: 12),
+
+          Text(
+            '${filteredProperties.length} propriétés',
+
+            style: const TextStyle(color: green, fontWeight: FontWeight.bold),
+          ),
+
+          const SizedBox(height: 10),
+
+          legend(),
+
+          const SizedBox(height: 8),
+
+          const Text(
+            'Positions indicatives. Sélectionnez une '
+            'ville pour explorer ses quartiers.',
+
+            style: TextStyle(color: Colors.grey, fontSize: 12),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   void dispose() {
     mapController.dispose();
@@ -430,182 +661,160 @@ class _MapScreenState extends State<MapScreen> {
         title: const Text('Carte des propriétés'),
         backgroundColor: green,
         foregroundColor: gold,
+
+        actions: [
+          IconButton(
+            tooltip: 'Réinitialiser les filtres',
+            onPressed: resetFilters,
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
       ),
 
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(15),
-
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-
-              children: [
-                const Text(
-                  'Explorez nos propriétés',
-
-                  style: TextStyle(
-                    color: green,
-                    fontSize: 25,
-                    fontWeight: FontWeight.bold,
-                  ),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          return Column(
+            children: [
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: constraints.maxHeight * 0.5,
                 ),
 
-                const SizedBox(height: 12),
+                child: SingleChildScrollView(child: filters()),
+              ),
 
-                DropdownButtonFormField<String>(
-                  initialValue: selectedCity,
-                  isExpanded: true,
-
-                  decoration: InputDecoration(
-                    labelText: 'Choisir une ville',
-
-                    prefixIcon: const Icon(Icons.location_city, color: green),
-
-                    filled: true,
-                    fillColor: Colors.white,
-
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(15),
-                    ),
-                  ),
-
-                  items: ['Toutes les villes', ...PropertiesData.cities].map((
-                    city,
-                  ) {
-                    return DropdownMenuItem(value: city, child: Text(city));
-                  }).toList(),
-
-                  onChanged: changeCity,
-                ),
-
-                const SizedBox(height: 12),
-
-                Row(
+              Expanded(
+                child: Stack(
                   children: [
-                    transactionButton('Tous', 'Tous'),
+                    FlutterMap(
+                      mapController: mapController,
 
-                    const SizedBox(width: 8),
+                      options: MapOptions(
+                        initialCenter: LatLng(46.6034, 1.8883),
 
-                    transactionButton('Acheter', 'vente'),
+                        initialZoom: 5.7,
+                        minZoom: 4,
+                        maxZoom: 18,
 
-                    const SizedBox(width: 8),
-
-                    transactionButton('Louer', 'location'),
-                  ],
-                ),
-
-                const SizedBox(height: 12),
-
-                Text(
-                  '${filteredProperties.length} propriétés',
-
-                  style: const TextStyle(
-                    color: green,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-
-                const SizedBox(height: 5),
-
-                const Text(
-                  'Positions indicatives. Sélectionnez une '
-                  'ville pour explorer ses quartiers.',
-
-                  style: TextStyle(color: Colors.grey, fontSize: 12),
-                ),
-              ],
-            ),
-          ),
-
-          Expanded(
-            child: Stack(
-              children: [
-                FlutterMap(
-                  mapController: mapController,
-
-                  options: MapOptions(
-                    initialCenter: LatLng(46.6034, 1.8883),
-
-                    initialZoom: 5.7,
-                    minZoom: 4,
-                    maxZoom: 18,
-
-                    onMapReady: () {
-                      mapReady = true;
-                    },
-                  ),
-
-                  children: [
-                    TileLayer(
-                      urlTemplate:
-                          'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-
-                      userAgentPackageName: 'com.agencyhome.app',
-                    ),
-
-                    MarkerLayer(markers: buildMarkers()),
-                  ],
-                ),
-
-                Positioned(
-                  top: 15,
-                  right: 15,
-
-                  child: Column(
-                    children: [
-                      zoomButton(Icons.add, 'Zoom avant', () => changeZoom(1)),
-
-                      const SizedBox(height: 8),
-
-                      zoomButton(
-                        Icons.remove,
-                        'Zoom arrière',
-                        () => changeZoom(-1),
+                        onMapReady: () {
+                          mapReady = true;
+                        },
                       ),
 
-                      const SizedBox(height: 8),
+                      children: [
+                        TileLayer(
+                          urlTemplate:
+                              'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
 
-                      zoomButton(
-                        Icons.my_location,
-                        'Recentrer la carte',
-                        recenterMap,
+                          userAgentPackageName: 'com.agencyhome.app',
+                        ),
+
+                        MarkerLayer(markers: buildMarkers()),
+                      ],
+                    ),
+
+                    if (filteredProperties.isEmpty)
+                      Positioned(
+                        top: 15,
+                        left: 15,
+                        right: 75,
+
+                        child: Card(
+                          color: Colors.white,
+
+                          child: Padding(
+                            padding: const EdgeInsets.all(15),
+
+                            child: Column(
+                              children: [
+                                const Icon(
+                                  Icons.search_off,
+                                  color: green,
+                                  size: 35,
+                                ),
+
+                                const SizedBox(height: 8),
+
+                                const Text(
+                                  'Aucune propriété trouvée.',
+                                  textAlign: TextAlign.center,
+                                ),
+
+                                TextButton(
+                                  onPressed: resetFilters,
+
+                                  child: const Text('Réinitialiser'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
-                    ],
-                  ),
-                ),
 
-                Positioned(
-                  bottom: 0,
-                  right: 0,
+                    Positioned(
+                      top: 15,
+                      right: 15,
 
-                  child: Material(
-                    color: Colors.white,
+                      child: Column(
+                        children: [
+                          zoomButton(
+                            Icons.add,
+                            'Zoom avant',
+                            () => changeZoom(1),
+                          ),
 
-                    child: InkWell(
-                      onTap: () {
-                        web.window.open(
-                          'https://www.openstreetmap.org/copyright',
-                          '_blank',
-                        );
-                      },
+                          const SizedBox(height: 8),
 
-                      child: const Padding(
-                        padding: EdgeInsets.all(6),
+                          zoomButton(
+                            Icons.remove,
+                            'Zoom arrière',
+                            () => changeZoom(-1),
+                          ),
 
-                        child: Text(
-                          '© OpenStreetMap contributors',
+                          const SizedBox(height: 8),
 
-                          style: TextStyle(fontSize: 11, color: green),
+                          zoomButton(
+                            Icons.my_location,
+                            'Recentrer la carte',
+                            recenterMap,
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    Positioned(
+                      bottom: 0,
+                      right: 0,
+
+                      child: Material(
+                        color: Colors.white,
+
+                        child: InkWell(
+                          onTap: () {
+                            web.window.open(
+                              'https://www.openstreetmap.org/copyright',
+                              '_blank',
+                            );
+                          },
+
+                          child: const Padding(
+                            padding: EdgeInsets.all(6),
+
+                            child: Text(
+                              '© OpenStreetMap contributors',
+
+                              style: TextStyle(fontSize: 11, color: green),
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
+                  ],
                 ),
-              ],
-            ),
-          ),
-        ],
+              ),
+            ],
+          );
+        },
       ),
     );
   }
