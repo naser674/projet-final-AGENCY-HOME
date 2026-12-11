@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../services/auth_service.dart';
+import 'login_screen.dart';
 import 'details_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -14,6 +16,7 @@ class _HomeScreenState extends State<HomeScreen> {
   final gold = const Color(0xFFD4AF37);
 
   bool buying = true;
+  bool isLoggingOut = false;
 
   final List<Map<String, String>> properties = [
     {
@@ -32,11 +35,45 @@ class _HomeScreenState extends State<HomeScreen> {
       'price': '1 250 € / mois',
       'image': 'assets/images/appartement.jpg',
       'surface': '68 m²',
-      'rooms': '3 pièces',
+      'rooms': '2 pièces',
       'bedrooms': '2 chambres',
       'type': 'location',
     },
   ];
+
+  Future<void> logout() async {
+    if (isLoggingOut) return;
+
+    setState(() {
+      isLoggingOut = true;
+    });
+
+    try {
+      await AuthService.logout();
+
+      if (!mounted) return;
+
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (context) => const LoginScreen()),
+        (route) => false,
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Impossible de se déconnecter. Veuillez réessayer.'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          isLoggingOut = false;
+        });
+      }
+    }
+  }
 
   void openDetails(Map<String, String> property) {
     Navigator.push(
@@ -103,7 +140,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       fontWeight: FontWeight.bold,
                     ),
                   ),
+
                   const SizedBox(height: 8),
+
                   Text(
                     property['name']!,
                     style: const TextStyle(
@@ -111,7 +150,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       fontWeight: FontWeight.bold,
                     ),
                   ),
+
                   const SizedBox(height: 8),
+
                   Row(
                     children: [
                       const Icon(
@@ -122,7 +163,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       Expanded(child: Text(property['city']!)),
                     ],
                   ),
+
                   const Divider(height: 30),
+
                   Wrap(
                     spacing: 15,
                     runSpacing: 8,
@@ -132,7 +175,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       Text(property['bedrooms']!),
                     ],
                   ),
+
                   const SizedBox(height: 20),
+
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton.icon(
@@ -184,8 +229,17 @@ class _HomeScreenState extends State<HomeScreen> {
         actions: [
           IconButton(
             tooltip: 'Se déconnecter',
-            onPressed: () => Navigator.pop(context),
-            icon: Icon(Icons.logout, color: green),
+            onPressed: isLoggingOut ? null : logout,
+            icon: isLoggingOut
+                ? SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      color: green,
+                      strokeWidth: 2,
+                    ),
+                  )
+                : Icon(Icons.logout, color: green),
           ),
         ],
       ),
@@ -196,7 +250,9 @@ class _HomeScreenState extends State<HomeScreen> {
             padding: const EdgeInsets.all(24),
             children: [
               const Text('Bienvenue chez Agency Home'),
+
               const SizedBox(height: 10),
+
               Text(
                 'Trouvez votre prochain chez-vous.',
                 style: TextStyle(
@@ -205,7 +261,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   color: green,
                 ),
               ),
+
               const SizedBox(height: 25),
+
               Row(
                 children: [
                   Expanded(
@@ -221,7 +279,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: const Text('Acheter'),
                     ),
                   ),
+
                   const SizedBox(width: 12),
+
                   Expanded(
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
@@ -237,7 +297,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ],
               ),
+
               const SizedBox(height: 30),
+
               Text(
                 buying ? 'Nos biens à vendre' : 'Nos biens à louer',
                 style: TextStyle(
@@ -246,7 +308,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   color: green,
                 ),
               ),
+
               const SizedBox(height: 15),
+
               ...filteredProperties.map(propertyCard),
             ],
           ),
