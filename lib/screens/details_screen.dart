@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:web/web.dart' as web;
 
+import '../services/property_service.dart';
 import 'booking_screen.dart';
 
 class DetailsScreen extends StatelessWidget {
@@ -10,10 +11,59 @@ class DetailsScreen extends StatelessWidget {
 
   static const green = Color(0xFF12372A);
   static const gold = Color(0xFFD4AF37);
+  static const beige = Color(0xFFF5EFE6);
 
   static const mapsKey = String.fromEnvironment('GOOGLE_MAPS_API_KEY');
 
   static const demoTour = 'https://my.matterport.com/show/?m=dNskc4ofjCG';
+
+  String get status => property['status'] ?? 'Disponible';
+
+  bool get available => status == 'Disponible';
+
+  Color get statusColor {
+    switch (status) {
+      case 'Vendu':
+        return Colors.red.shade800;
+      case 'Déjà loué':
+        return Colors.blue.shade800;
+      case 'Réservé':
+        return Colors.orange.shade900;
+      default:
+        return green;
+    }
+  }
+
+  IconData get statusIcon {
+    switch (status) {
+      case 'Vendu':
+        return Icons.sell_outlined;
+      case 'Déjà loué':
+        return Icons.key;
+      case 'Réservé':
+        return Icons.schedule;
+      default:
+        return Icons.check_circle_outline;
+    }
+  }
+
+  String get statusMessage {
+    switch (status) {
+      case 'Vendu':
+        return 'Cette propriété a été vendue. '
+            'Les réservations sont fermées.';
+      case 'Déjà loué':
+        return 'Cette propriété est déjà louée. '
+            'Les réservations sont fermées.';
+      case 'Réservé':
+        return 'Cette propriété est actuellement réservée.';
+      case 'Disponible':
+        return 'Cette propriété est disponible. '
+            'Vous pouvez réserver une visite.';
+      default:
+        return 'Cette propriété est indisponible.';
+    }
+  }
 
   String get location {
     final address = property['address']?.trim();
@@ -26,16 +76,20 @@ class DetailsScreen extends StatelessWidget {
   }
 
   String get mapQuery {
-    final latitude = property['latitude'];
-    final longitude = property['longitude'];
+    final latitude = double.tryParse(property['latitude'] ?? '');
 
-    if (latitude != null && longitude != null) {
+    final longitude = double.tryParse(property['longitude'] ?? '');
+
+    if (latitude != null &&
+        longitude != null &&
+        latitude.abs() <= 90 &&
+        longitude.abs() <= 180) {
       return '$latitude,$longitude';
     }
 
     final street = property['streetAddress'];
 
-    if (street != null && street.isNotEmpty) {
+    if (street != null && street.trim().isNotEmpty) {
       return '$street, France';
     }
 
@@ -127,7 +181,6 @@ class DetailsScreen extends StatelessWidget {
     };
 
     final category = property['category'] ?? 'Maison';
-
     final tours = models[category] ?? models['Maison']!;
 
     final id =
@@ -142,22 +195,38 @@ class DetailsScreen extends StatelessWidget {
   }
 
   void openTour(BuildContext context) {
+    final tourUrl = property['tourUrl']?.trim();
+    final isDemo = tourUrl == null || tourUrl.isEmpty;
+
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => VirtualTourScreen(
-          url: property['tourUrl'] ?? demoTourForProperty(),
-          isDemo: property['tourUrl'] == null,
+          url: isDemo ? demoTourForProperty() : tourUrl,
+          isDemo: isDemo,
         ),
       ),
     );
   }
 
   void openBooking(BuildContext context) {
+    final currentProperty = PropertyService.getProperty(property['id'] ?? '');
+
+    if (currentProperty == null ||
+        (currentProperty['status'] ?? 'Disponible') != 'Disponible') {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          backgroundColor: Colors.red,
+          content: Text('Cette propriété est indisponible.'),
+        ),
+      );
+      return;
+    }
+
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => BookingScreen(property: property),
+        builder: (context) => BookingScreen(property: currentProperty),
       ),
     );
   }
@@ -184,11 +253,13 @@ class DetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget actionButton(String label, IconData icon, VoidCallback onPressed) {
+  Widget actionButton(String label, IconData icon, VoidCallback? onPressed) {
     return ElevatedButton.icon(
       style: ElevatedButton.styleFrom(
         backgroundColor: green,
         foregroundColor: gold,
+        disabledBackgroundColor: Colors.grey.shade300,
+        disabledForegroundColor: Colors.grey.shade700,
         padding: const EdgeInsets.all(20),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
@@ -198,6 +269,73 @@ class DetailsScreen extends StatelessWidget {
         label,
         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
       ),
+    );
+  }
+
+  Widget statusBadge() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      decoration: BoxDecoration(
+        color: statusColor,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(statusIcon, color: Colors.white, size: 18),
+          const SizedBox(width: 8),
+          Text(
+            status.toUpperCase(),
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget statusCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: statusColor, width: 2),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Row(
+        children: [
+          Icon(statusIcon, color: statusColor, size: 40),
+          const SizedBox(width: 15),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  status,
+                  style: TextStyle(
+                    color: statusColor,
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(statusMessage),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget bookingButton(BuildContext context, String label) {
+    return actionButton(
+      available ? label : 'Réservation indisponible',
+      available ? Icons.calendar_month : Icons.lock_outline,
+      available ? () => openBooking(context) : null,
     );
   }
 
@@ -212,17 +350,13 @@ class DetailsScreen extends StatelessWidget {
         child: Column(
           children: [
             const Icon(Icons.map_outlined, size: 75, color: green),
-
             const SizedBox(height: 15),
-
             Text(
               location,
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 18),
             ),
-
             const SizedBox(height: 10),
-
             const Text(
               'Découvrez le quartier et ses alentours.',
               textAlign: TextAlign.center,
@@ -247,7 +381,6 @@ class DetailsScreen extends StatelessWidget {
           final iframe = element as web.HTMLIFrameElement;
 
           iframe.src = mapUrl.toString();
-
           iframe.referrerPolicy = 'no-referrer-when-downgrade';
 
           iframe.style.width = '100%';
@@ -260,12 +393,141 @@ class DetailsScreen extends StatelessWidget {
     );
   }
 
+  Widget characteristicsCard() {
+    return Container(
+      padding: const EdgeInsets.all(25),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Wrap(
+        alignment: WrapAlignment.spaceAround,
+        spacing: 30,
+        runSpacing: 25,
+        children: [
+          characteristic(Icons.square_foot, property['surface'] ?? '-'),
+          characteristic(Icons.meeting_room_outlined, property['rooms'] ?? '-'),
+          characteristic(Icons.bed_outlined, property['bedrooms'] ?? '-'),
+          characteristic(
+            Icons.bathtub_outlined,
+            "${property['bathrooms'] ?? '-'} SDB",
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget virtualTourCard(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(25),
+      decoration: BoxDecoration(
+        color: green,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        children: [
+          const Icon(Icons.view_in_ar, color: gold, size: 75),
+          const SizedBox(height: 15),
+          const Text(
+            'Explorez une maison en 3D',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: gold,
+              fontSize: 23,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'Explorez les différentes pièces et '
+            'déplacez-vous avec votre souris.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.white),
+          ),
+          if ((property['tourUrl'] ?? '').trim().isEmpty) ...[
+            const SizedBox(height: 12),
+            const Text(
+              'Visite de démonstration : ce modèle '
+              'ne correspond pas au bien présenté.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: gold),
+            ),
+          ],
+          const SizedBox(height: 20),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: () => openTour(context),
+              icon: const Icon(Icons.view_in_ar),
+              label: const Text('Commencer la visite virtuelle'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: gold,
+                foregroundColor: green,
+                padding: const EdgeInsets.all(18),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget bookingCard(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(25),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        children: [
+          Icon(
+            available ? Icons.event_available : Icons.event_busy,
+            size: 65,
+            color: statusColor,
+          ),
+          const SizedBox(height: 15),
+          Text(
+            available ? 'Planifiez votre visite' : 'Visites indisponibles',
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.bold,
+              color: statusColor,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            available
+                ? 'Consultez le calendrier et choisissez '
+                      'un créneau disponible.'
+                : statusMessage,
+            textAlign: TextAlign.center,
+          ),
+          if (available) ...[
+            const SizedBox(height: 12),
+            const Text('Durée de la visite : 30 minutes'),
+            const SizedBox(height: 8),
+            const Text(
+              'Horaires simulés pour la démonstration.',
+              style: TextStyle(color: Colors.grey),
+            ),
+          ],
+          const SizedBox(height: 20),
+          SizedBox(
+            width: double.infinity,
+            child: bookingButton(context, 'Voir les disponibilités'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final buying = property['type'] == 'vente';
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5EFE6),
+      backgroundColor: beige,
 
       appBar: AppBar(
         title: const Text('Détails du bien'),
@@ -283,23 +545,39 @@ class DetailsScreen extends StatelessWidget {
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(25),
-                child: Image.asset(
-                  property['image']!,
-                  height: 350,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
 
-                  errorBuilder: (context, error, stackTrace) {
-                    return Container(
-                      height: 350,
-                      color: Colors.grey.shade200,
-                      child: const Icon(
-                        Icons.home_work_outlined,
-                        size: 80,
-                        color: green,
+                child: Stack(
+                  children: [
+                    ColorFiltered(
+                      colorFilter: ColorFilter.mode(
+                        available ? Colors.transparent : Colors.black26,
+                        BlendMode.darken,
                       ),
-                    );
-                  },
+
+                      child: Image.asset(
+                        property['image']!,
+                        height: 350,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+
+                        errorBuilder: (context, error, stack) {
+                          return Container(
+                            height: 350,
+                            color: Colors.grey.shade200,
+                            child: const Center(
+                              child: Icon(
+                                Icons.home_work_outlined,
+                                size: 80,
+                                color: green,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+
+                    Positioned(top: 20, left: 20, child: statusBadge()),
+                  ],
                 ),
               ),
 
@@ -316,12 +594,14 @@ class DetailsScreen extends StatelessWidget {
                       horizontal: 18,
                       vertical: 10,
                     ),
+
                     decoration: BoxDecoration(
                       color: green,
                       borderRadius: BorderRadius.circular(20),
                     ),
+
                     child: Text(
-                      buying ? 'À VENDRE' : 'À LOUER',
+                      buying ? 'VENTE' : 'LOCATION',
                       style: const TextStyle(
                         color: gold,
                         fontWeight: FontWeight.bold,
@@ -341,7 +621,7 @@ class DetailsScreen extends StatelessWidget {
               const SizedBox(height: 15),
 
               Text(
-                property['name']!,
+                property['name'] ?? '',
                 style: const TextStyle(
                   fontSize: 32,
                   fontWeight: FontWeight.bold,
@@ -354,9 +634,7 @@ class DetailsScreen extends StatelessWidget {
               Row(
                 children: [
                   const Icon(Icons.location_on_outlined, color: green),
-
                   const SizedBox(width: 5),
-
                   Expanded(child: Text(location)),
                 ],
               ),
@@ -364,7 +642,7 @@ class DetailsScreen extends StatelessWidget {
               const SizedBox(height: 20),
 
               Text(
-                property['price']!,
+                property['price'] ?? '',
                 style: const TextStyle(
                   fontSize: 35,
                   color: green,
@@ -381,11 +659,11 @@ class DetailsScreen extends StatelessWidget {
 
               const SizedBox(height: 25),
 
-              actionButton(
-                'Réserver une visite',
-                Icons.calendar_month,
-                () => openBooking(context),
-              ),
+              statusCard(),
+
+              const SizedBox(height: 20),
+
+              bookingButton(context, 'Réserver une visite'),
 
               const SizedBox(height: 15),
 
@@ -401,33 +679,7 @@ class DetailsScreen extends StatelessWidget {
 
               const SizedBox(height: 15),
 
-              Container(
-                padding: const EdgeInsets.all(25),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Wrap(
-                  alignment: WrapAlignment.spaceAround,
-                  spacing: 30,
-                  runSpacing: 25,
-                  children: [
-                    characteristic(Icons.square_foot, property['surface']!),
-
-                    characteristic(
-                      Icons.meeting_room_outlined,
-                      property['rooms']!,
-                    ),
-
-                    characteristic(Icons.bed_outlined, property['bedrooms']!),
-
-                    characteristic(
-                      Icons.bathtub_outlined,
-                      "${property['bathrooms'] ?? '-'} SDB",
-                    ),
-                  ],
-                ),
-              ),
+              characteristicsCard(),
 
               const SizedBox(height: 30),
 
@@ -442,73 +694,17 @@ class DetailsScreen extends StatelessWidget {
               ),
 
               const SizedBox(height: 30),
-
               const Divider(),
-
               const SizedBox(height: 20),
 
               sectionTitle('Visite virtuelle 3D'),
 
               const SizedBox(height: 15),
 
-              Container(
-                padding: const EdgeInsets.all(25),
-                decoration: BoxDecoration(
-                  color: green,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-
-                child: Column(
-                  children: [
-                    const Icon(Icons.view_in_ar, color: gold, size: 75),
-
-                    const SizedBox(height: 15),
-
-                    const Text(
-                      'Explorez une maison en 3D',
-                      style: TextStyle(
-                        color: gold,
-                        fontSize: 23,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    const Text(
-                      'Explorez les différentes pièces, '
-                      'déplacez-vous avec votre souris '
-                      'et découvrez les espaces.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.white),
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    if (property['tourUrl'] == null)
-                      const Text(
-                        'Visite de démonstration : '
-                        'ce modèle ne correspond pas '
-                        'au bien présenté.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: gold),
-                      ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 15),
-
-              actionButton(
-                'Commencer la visite virtuelle',
-                Icons.view_in_ar,
-                () => openTour(context),
-              ),
+              virtualTourCard(context),
 
               const SizedBox(height: 30),
-
               const Divider(),
-
               const SizedBox(height: 20),
 
               sectionTitle('Localisation'),
@@ -520,7 +716,8 @@ class DetailsScreen extends StatelessWidget {
               const SizedBox(height: 12),
 
               const Text(
-                'Repere GPS de demonstration. Adresse exacte non verifiee.',
+                'Repère GPS de démonstration. '
+                'Adresse exacte non vérifiée.',
                 style: TextStyle(color: Colors.grey, fontSize: 13),
               ),
 
@@ -533,86 +730,26 @@ class DetailsScreen extends StatelessWidget {
               ),
 
               const SizedBox(height: 30),
-
               const Divider(),
-
               const SizedBox(height: 20),
 
               sectionTitle('Disponibilité des visites'),
 
               const SizedBox(height: 15),
 
-              Container(
-                padding: const EdgeInsets.all(25),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-
-                child: Column(
-                  children: [
-                    const Icon(Icons.event_available, size: 65, color: green),
-
-                    const SizedBox(height: 15),
-
-                    const Text(
-                      'Planifiez votre visite',
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: green,
-                      ),
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    const Text(
-                      'Consultez le calendrier et '
-                      'choisissez un créneau disponible.',
-                      textAlign: TextAlign.center,
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    const Text('Durée de la visite : 30 minutes'),
-
-                    const SizedBox(height: 8),
-
-                    const Text(
-                      'Horaires simulés pour la démonstration.',
-                      style: TextStyle(color: Colors.grey),
-                    ),
-
-                    const SizedBox(height: 20),
-
-                    SizedBox(
-                      width: double.infinity,
-
-                      child: actionButton(
-                        'Voir les disponibilités',
-                        Icons.calendar_month,
-                        () => openBooking(context),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              bookingCard(context),
 
               const SizedBox(height: 30),
-
               const Divider(),
 
               const ListTile(
                 contentPadding: EdgeInsets.zero,
-
                 leading: CircleAvatar(
                   backgroundColor: green,
                   foregroundColor: gold,
                   child: Icon(Icons.person),
                 ),
-
                 title: Text('Agency Home'),
-
                 subtitle: Text('Service immobilier de démonstration'),
               ),
 
@@ -620,11 +757,8 @@ class DetailsScreen extends StatelessWidget {
 
               OutlinedButton.icon(
                 onPressed: () => Navigator.pop(context),
-
                 icon: const Icon(Icons.arrow_back),
-
                 label: const Text('Retour aux annonces'),
-
                 style: OutlinedButton.styleFrom(
                   foregroundColor: green,
                   padding: const EdgeInsets.all(18),
@@ -660,7 +794,6 @@ class VirtualTourScreen extends StatelessWidget {
           IconButton(
             tooltip: 'Ouvrir dans un nouvel onglet',
             icon: const Icon(Icons.open_in_new),
-
             onPressed: () {
               web.window.open(url, '_blank');
             },
@@ -677,8 +810,8 @@ class VirtualTourScreen extends StatelessWidget {
               isDemo
                   ? 'Maison de démonstration - '
                         'Utilisez votre souris pour explorer.'
-                  : 'Utilisez votre souris pour '
-                        'vous déplacer dans la propriété.',
+                  : 'Utilisez votre souris pour vous '
+                        'déplacer dans la propriété.',
 
               textAlign: TextAlign.center,
 
@@ -694,7 +827,6 @@ class VirtualTourScreen extends StatelessWidget {
                 final iframe = element as web.HTMLIFrameElement;
 
                 iframe.src = url;
-
                 iframe.style.width = '100%';
                 iframe.style.height = '100%';
                 iframe.style.border = '0';
