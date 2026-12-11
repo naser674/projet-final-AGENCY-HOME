@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 import 'login_screen.dart';
 import 'details_screen.dart';
+import 'search_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -41,6 +42,15 @@ class _HomeScreenState extends State<HomeScreen> {
     },
   ];
 
+  void openSearch() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => SearchScreen(properties: properties),
+      ),
+    );
+  }
+
   Future<void> logout() async {
     if (isLoggingOut) return;
 
@@ -62,9 +72,7 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Impossible de se déconnecter. Veuillez réessayer.'),
-        ),
+        const SnackBar(content: Text('Impossible de se déconnecter.')),
       );
     } finally {
       if (mounted) {
@@ -213,6 +221,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5EFE6),
+
       appBar: AppBar(
         backgroundColor: const Color(0xFFF5EFE6),
         automaticallyImplyLeading: false,
@@ -226,7 +235,14 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ],
         ),
+
         actions: [
+          IconButton(
+            tooltip: 'Rechercher un bien',
+            onPressed: openSearch,
+            icon: Icon(Icons.search, color: green),
+          ),
+
           IconButton(
             tooltip: 'Se déconnecter',
             onPressed: isLoggingOut ? null : logout,
@@ -243,11 +259,14 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
+
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 650),
+
           child: ListView(
             padding: const EdgeInsets.all(24),
+
             children: [
               const Text('Bienvenue chez Agency Home'),
 
@@ -259,6 +278,26 @@ class _HomeScreenState extends State<HomeScreen> {
                   fontSize: 32,
                   fontWeight: FontWeight.bold,
                   color: green,
+                ),
+              ),
+
+              const SizedBox(height: 25),
+
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  foregroundColor: green,
+                  padding: const EdgeInsets.all(18),
+                  side: BorderSide(color: green),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                ),
+                onPressed: openSearch,
+                icon: const Icon(Icons.search),
+                label: const Text(
+                  'Rechercher un bien',
+                  style: TextStyle(fontSize: 16),
                 ),
               ),
 
