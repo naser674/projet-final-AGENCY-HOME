@@ -1,8 +1,15 @@
 import 'package:flutter/material.dart';
 
 import 'screens/register_screen.dart';
+import 'screens/login_screen.dart';
+import 'screens/home_screen.dart';
+import 'services/auth_service.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await AuthService.init();
+
   runApp(const MyApp());
 }
 
@@ -42,7 +49,13 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
         context,
         PageRouteBuilder(
           pageBuilder: (context, animation, secondaryAnimation) {
-            return const RegisterScreen();
+            if (AuthService.hasRememberedSession) {
+              return const HomeScreen();
+            }
+
+            return AuthService.hasAccounts
+                ? const LoginScreen()
+                : const RegisterScreen();
           },
           transitionDuration: const Duration(milliseconds: 800),
           transitionsBuilder: (context, animation, secondaryAnimation, child) {
