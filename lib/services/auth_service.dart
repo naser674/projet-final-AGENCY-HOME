@@ -8,6 +8,8 @@ class AuthService {
   static const String usersKey = 'agency_home_users';
   static const String sessionKey = 'agency_home_session';
 
+  static const String adminEmail = String.fromEnvironment('ADMIN_EMAIL');
+
   static final SharedPreferencesAsync _prefs = SharedPreferencesAsync();
 
   static final List<Map<String, String>> _users = [];
@@ -20,6 +22,16 @@ class AuthService {
   static bool get hasAccounts => _users.isNotEmpty;
 
   static bool get isLoggedIn => currentUser != null;
+
+  static bool get isAdmin {
+    return _activeUser != null &&
+        adminEmail.trim().isNotEmpty &&
+        _currentEmail == adminEmail.trim().toLowerCase();
+  }
+
+  static String get currentRole => isAdmin ? 'admin' : 'client';
+
+  static int get usersCount => isAdmin ? _users.length : 0;
 
   static bool get hasRememberedSession =>
       _rememberedEmail != null &&
@@ -55,7 +67,25 @@ class AuthService {
       'address': user['address'] ?? '',
       'city': user['city'] ?? '',
       'createdAt': user['createdAt'] ?? '',
+      'role': currentRole,
     };
+  }
+
+  static List<Map<String, String>> getAllUsers() {
+    if (!isAdmin) return [];
+
+    return _users.map((user) {
+      return {
+        'name': user['name'] ?? '',
+        'email': user['email'] ?? '',
+        'phone': user['phone'] ?? '',
+        'city': user['city'] ?? '',
+        'createdAt': user['createdAt'] ?? '',
+        'role': user['email'] == adminEmail.trim().toLowerCase()
+            ? 'admin'
+            : 'client',
+      };
+    }).toList();
   }
 
   static Future<void> init() async {
@@ -195,6 +225,7 @@ class AuthService {
 
     try {
       await saveUsers();
+
       return true;
     } catch (_) {
       user
@@ -238,6 +269,7 @@ class AuthService {
 
     try {
       await saveUsers();
+
       return true;
     } catch (_) {
       user
