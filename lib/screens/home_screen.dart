@@ -9,6 +9,7 @@ import 'search_screen.dart';
 import 'favorites_screen.dart';
 import 'reservations_screen.dart';
 import 'profile_screen.dart';
+import 'map_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -24,7 +25,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   final favoritesService = FavoritesService.instance;
   final scrollController = ScrollController();
-
   final properties = PropertiesData.properties;
 
   bool buying = true;
@@ -119,6 +119,13 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  void openMap() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const MapScreen()),
+    );
+  }
+
   void openFavorites() {
     Navigator.push(
       context,
@@ -193,12 +200,14 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget favoriteButton(Map<String, String> property) {
     return ListenableBuilder(
       listenable: favoritesService,
+
       builder: (context, child) {
         final isFavorite = favoritesService.isFavorite(property['id']!);
 
         return CircleAvatar(
           backgroundColor: Colors.white,
           radius: 24,
+
           child: IconButton(
             tooltip: isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris',
 
@@ -299,7 +308,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
                   decoration: BoxDecoration(
                     color: Colors.white,
-
                     borderRadius: BorderRadius.circular(20),
                   ),
 
@@ -398,7 +406,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: green,
                       foregroundColor: gold,
-
                       padding: const EdgeInsets.all(18),
 
                       shape: RoundedRectangleBorder(
@@ -486,7 +493,7 @@ class _HomeScreenState extends State<HomeScreen> {
           mainAxisSize: MainAxisSize.min,
 
           children: [
-            Icon(icon, size: 26),
+            Icon(icon, size: 25),
 
             const SizedBox(height: 5),
 
@@ -514,6 +521,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
             navigationButton(Icons.search, 'Recherche', openSearch, false),
 
+            navigationButton(Icons.map_outlined, 'Carte', openMap, false),
+
             navigationButton(
               Icons.favorite_border,
               'Favoris',
@@ -523,7 +532,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
             navigationButton(
               Icons.calendar_month_outlined,
-              'Réservations',
+              'Visites',
               openReservations,
               false,
             ),
@@ -559,6 +568,72 @@ class _HomeScreenState extends State<HomeScreen> {
         side: const BorderSide(color: green),
 
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+      ),
+    );
+  }
+
+  Widget mapAccessCard() {
+    return Container(
+      padding: const EdgeInsets.all(25),
+
+      decoration: BoxDecoration(
+        color: green,
+        borderRadius: BorderRadius.circular(22),
+      ),
+
+      child: Column(
+        children: [
+          const Icon(Icons.map_outlined, color: gold, size: 65),
+
+          const SizedBox(height: 15),
+
+          const Text(
+            'Explorez les propriétés sur la carte',
+
+            textAlign: TextAlign.center,
+
+            style: TextStyle(
+              color: gold,
+              fontSize: 23,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+
+          const SizedBox(height: 10),
+
+          Text(
+            '${properties.length} propriétés réparties '
+            'dans ${PropertiesData.cities.length} villes françaises.',
+
+            textAlign: TextAlign.center,
+
+            style: const TextStyle(color: Colors.white, fontSize: 15),
+          ),
+
+          const SizedBox(height: 20),
+
+          SizedBox(
+            width: double.infinity,
+
+            child: ElevatedButton.icon(
+              onPressed: openMap,
+
+              icon: const Icon(Icons.location_on_outlined),
+
+              label: const Text('Ouvrir la carte interactive'),
+
+              style: ElevatedButton.styleFrom(
+                backgroundColor: gold,
+                foregroundColor: green,
+                padding: const EdgeInsets.all(18),
+
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -668,7 +743,15 @@ class _HomeScreenState extends State<HomeScreen> {
           IconButton(
             tooltip: 'Rechercher un bien',
             onPressed: openSearch,
+
             icon: const Icon(Icons.search, color: green),
+          ),
+
+          IconButton(
+            tooltip: 'Carte interactive',
+            onPressed: openMap,
+
+            icon: const Icon(Icons.map_outlined, color: green),
           ),
 
           favoritesCounter(),
@@ -735,6 +818,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     Icons.search,
                     openSearch,
                   ),
+
+                  const SizedBox(height: 15),
+
+                  mapAccessCard(),
 
                   const SizedBox(height: 15),
 
@@ -832,7 +919,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     items: [
                       const DropdownMenuItem(
                         value: 'Toutes les villes',
-
                         child: Text('Toutes les villes'),
                       ),
 
