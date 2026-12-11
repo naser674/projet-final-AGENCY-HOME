@@ -5,6 +5,7 @@ import '../services/auth_service.dart';
 
 import 'details_screen.dart';
 import 'add_property_screen.dart';
+import 'edit_property_screen.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -23,6 +24,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   String search = '';
   String selectedCity = 'Toutes les villes';
   String selectedType = 'Tous';
+  String selectedStatus = 'Tous';
 
   int get totalProperties => properties.length;
 
@@ -30,6 +32,28 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   int get totalRentals =>
       properties.where((p) => p['type'] == 'location').length;
+
+  int countStatus(String status) {
+    return properties
+        .where((p) => (p['status'] ?? 'Disponible') == status)
+        .length;
+  }
+
+  Color statusColor(String status) {
+    switch (status) {
+      case 'Vendu':
+        return Colors.red;
+
+      case 'Déjà loué':
+        return Colors.blue;
+
+      case 'Réservé':
+        return Colors.orange.shade800;
+
+      default:
+        return green;
+    }
+  }
 
   List<Map<String, String>> get filteredProperties {
     return properties
@@ -50,7 +74,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           final matchesType =
               selectedType == 'Tous' || property['type'] == selectedType;
 
-          return matchesSearch && matchesCity && matchesType;
+          final matchesStatus =
+              selectedStatus == 'Tous' ||
+              (property['status'] ?? 'Disponible') == selectedStatus;
+
+          return matchesSearch && matchesCity && matchesType && matchesStatus;
         })
         .toList()
         .reversed
@@ -65,9 +93,24 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       MaterialPageRoute(builder: (context) => const AddPropertyScreen()),
     );
 
-    if (!mounted) return;
+    if (mounted) {
+      setState(() {});
+    }
+  }
 
-    setState(() {});
+  Future<void> openEditProperty(Map<String, String> property) async {
+    if (!AuthService.isAdmin) return;
+
+    await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => EditPropertyScreen(property: property),
+      ),
+    );
+
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   void openDetails(Map<String, String> property) {
@@ -91,7 +134,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
       builder: (dialogContext) => AlertDialog(
         backgroundColor: beige,
-
         title: const Text('Utilisateurs inscrits'),
 
         content: SizedBox(
@@ -142,6 +184,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   Widget sectionTitle(String title) {
     return Text(
       title,
+
       style: const TextStyle(
         color: green,
         fontSize: 24,
@@ -211,9 +254,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
       decoration: BoxDecoration(
         color: green,
-
         borderRadius: BorderRadius.circular(22),
-
         border: Border.all(color: gold, width: 2),
       ),
 
@@ -225,7 +266,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
           const Text(
             'Publier une nouvelle annonce',
-
             textAlign: TextAlign.center,
 
             style: TextStyle(
@@ -253,19 +293,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
             child: ElevatedButton.icon(
               onPressed: openAddProperty,
-
               icon: const Icon(Icons.add),
 
-              label: const Text(
-                'Ajouter une propriété',
-
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-              ),
+              label: const Text('Ajouter une propriété'),
 
               style: ElevatedButton.styleFrom(
                 backgroundColor: gold,
                 foregroundColor: green,
-
                 padding: const EdgeInsets.all(18),
 
                 shape: RoundedRectangleBorder(
@@ -297,7 +331,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         onTap: onTap,
 
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(12),
 
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -319,17 +353,33 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
               const SizedBox(height: 8),
 
-              Text(
-                title,
-                textAlign: TextAlign.center,
+              Flexible(
+                child: Text(
+                  title,
+                  textAlign: TextAlign.center,
 
-                style: const TextStyle(color: Colors.grey, fontSize: 14),
+                  style: const TextStyle(color: Colors.grey, fontSize: 14),
+                ),
               ),
             ],
           ),
         ),
       ),
     );
+  }
+
+  void filterByType(String type) {
+    setState(() {
+      selectedType = type;
+      selectedStatus = 'Tous';
+    });
+  }
+
+  void filterByStatus(String status) {
+    setState(() {
+      selectedType = 'Tous';
+      selectedStatus = status;
+    });
   }
 
   Widget statistics() {
@@ -345,7 +395,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
           mainAxisSpacing: 10,
           crossAxisSpacing: 10,
-
           mainAxisExtent: 200,
 
           children: [
@@ -354,38 +403,23 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               title: 'Total des propriétés',
               value: totalProperties,
               color: green,
-
-              onTap: () {
-                setState(() {
-                  selectedType = 'Tous';
-                });
-              },
+              onTap: () => filterByType('Tous'),
             ),
 
             statisticCard(
               icon: Icons.sell_outlined,
-              title: 'Biens à vendre',
+              title: 'Annonces de vente',
               value: totalSales,
               color: Colors.blue,
-
-              onTap: () {
-                setState(() {
-                  selectedType = 'vente';
-                });
-              },
+              onTap: () => filterByType('vente'),
             ),
 
             statisticCard(
               icon: Icons.key_outlined,
-              title: 'Biens à louer',
+              title: 'Annonces de location',
               value: totalRentals,
               color: Colors.orange,
-
-              onTap: () {
-                setState(() {
-                  selectedType = 'location';
-                });
-              },
+              onTap: () => filterByType('location'),
             ),
 
             statisticCard(
@@ -395,21 +429,76 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               color: Colors.purple,
               onTap: showUsers,
             ),
+
+            statisticCard(
+              icon: Icons.check_circle_outline,
+              title: 'Disponibles',
+              value: countStatus('Disponible'),
+              color: green,
+              onTap: () => filterByStatus('Disponible'),
+            ),
+
+            statisticCard(
+              icon: Icons.schedule,
+              title: 'Réservés',
+              value: countStatus('Réservé'),
+              color: Colors.orange,
+              onTap: () => filterByStatus('Réservé'),
+            ),
+
+            statisticCard(
+              icon: Icons.sell,
+              title: 'Vendus',
+              value: countStatus('Vendu'),
+              color: Colors.red,
+              onTap: () => filterByStatus('Vendu'),
+            ),
+
+            statisticCard(
+              icon: Icons.key,
+              title: 'Déjà loués',
+              value: countStatus('Déjà loué'),
+              color: Colors.blue,
+              onTap: () => filterByStatus('Déjà loué'),
+            ),
           ],
         );
       },
     );
   }
 
-  Widget transactionSummary() {
-    final salesRatio = totalProperties == 0
-        ? 0.0
-        : totalSales / totalProperties;
+  Widget progressLine(String title, int count, Color color) {
+    final ratio = totalProperties == 0 ? 0.0 : count / totalProperties;
 
-    final rentalRatio = totalProperties == 0
-        ? 0.0
-        : totalRentals / totalProperties;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
 
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+
+            children: [
+              Text(title),
+              Text('$count — ${(ratio * 100).round()} %'),
+            ],
+          ),
+
+          const SizedBox(height: 8),
+
+          LinearProgressIndicator(
+            value: ratio,
+            minHeight: 12,
+            color: color,
+            backgroundColor: beige,
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget summaryCard(String title, List<Widget> children) {
     return Card(
       color: Colors.white,
 
@@ -422,120 +511,93 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
 
           children: [
-            sectionTitle('Répartition des propriétés'),
-
-            const SizedBox(height: 25),
-
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-
-              children: [
-                const Text('Ventes'),
-
-                Text('${(salesRatio * 100).round()} %'),
-              ],
-            ),
-
-            const SizedBox(height: 8),
-
-            LinearProgressIndicator(
-              value: salesRatio,
-              minHeight: 12,
-              color: green,
-              backgroundColor: beige,
-              borderRadius: BorderRadius.circular(10),
-            ),
-
-            const SizedBox(height: 20),
-
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-
-              children: [
-                const Text('Locations'),
-
-                Text('${(rentalRatio * 100).round()} %'),
-              ],
-            ),
-
-            const SizedBox(height: 8),
-
-            LinearProgressIndicator(
-              value: rentalRatio,
-              minHeight: 12,
-              color: gold,
-              backgroundColor: beige,
-              borderRadius: BorderRadius.circular(10),
-            ),
+            sectionTitle(title),
+            const SizedBox(height: 15),
+            ...children,
           ],
         ),
       ),
     );
   }
 
+  Widget transactionSummary() {
+    return summaryCard('Répartition des transactions', [
+      progressLine('Ventes', totalSales, green),
+      progressLine('Locations', totalRentals, gold),
+    ]);
+  }
+
+  Widget statusSummary() {
+    return summaryCard('Disponibilité des propriétés', [
+      progressLine('Disponibles', countStatus('Disponible'), green),
+
+      progressLine('Réservées', countStatus('Réservé'), Colors.orange),
+
+      progressLine('Vendues', countStatus('Vendu'), Colors.red),
+
+      progressLine('Déjà louées', countStatus('Déjà loué'), Colors.blue),
+    ]);
+  }
+
   Widget cityStatistics() {
-    return Card(
-      color: Colors.white,
+    return summaryCard(
+      'Propriétés par ville',
 
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      PropertiesData.cities.map((city) {
+        final count = properties.where((p) => p['ville'] == city).length;
 
-      child: Padding(
-        padding: const EdgeInsets.all(20),
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 7),
 
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
+            children: [
+              SizedBox(width: 105, child: Text(city)),
 
-          children: [
-            sectionTitle('Propriétés par ville'),
+              Expanded(
+                child: LinearProgressIndicator(
+                  value: totalProperties == 0 ? 0.0 : count / totalProperties,
 
-            const SizedBox(height: 15),
+                  minHeight: 10,
+                  color: green,
+                  backgroundColor: beige,
 
-            ...PropertiesData.cities.map((city) {
-              final count = properties.where((p) => p['ville'] == city).length;
-
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 7),
-
-                child: Row(
-                  children: [
-                    SizedBox(width: 105, child: Text(city)),
-
-                    Expanded(
-                      child: LinearProgressIndicator(
-                        value: totalProperties == 0
-                            ? 0.0
-                            : count / totalProperties,
-
-                        minHeight: 10,
-                        color: green,
-                        backgroundColor: beige,
-
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-
-                    const SizedBox(width: 15),
-
-                    Text(
-                      '$count',
-
-                      style: const TextStyle(
-                        color: green,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
+                  borderRadius: BorderRadius.circular(10),
                 ),
-              );
-            }),
-          ],
-        ),
-      ),
+              ),
+
+              const SizedBox(width: 15),
+
+              Text(
+                '$count',
+
+                style: const TextStyle(
+                  color: green,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  InputDecoration filterDecoration(String label, IconData icon) {
+    return InputDecoration(
+      labelText: label,
+      filled: true,
+      fillColor: Colors.white,
+
+      prefixIcon: Icon(icon, color: green),
+
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)),
     );
   }
 
   Widget filters() {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+
       children: [
         TextField(
           onChanged: (value) {
@@ -544,15 +606,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             });
           },
 
-          decoration: InputDecoration(
-            hintText: 'Rechercher une propriété...',
-
-            prefixIcon: const Icon(Icons.search, color: green),
-
-            filled: true,
-            fillColor: Colors.white,
-
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)),
+          decoration: filterDecoration(
+            'Rechercher une propriété',
+            Icons.search,
           ),
         ),
 
@@ -562,15 +618,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           initialValue: selectedCity,
           isExpanded: true,
 
-          decoration: InputDecoration(
-            labelText: 'Ville',
-            filled: true,
-            fillColor: Colors.white,
-
-            prefixIcon: const Icon(Icons.location_city, color: green),
-
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)),
-          ),
+          decoration: filterDecoration('Ville', Icons.location_city),
 
           items: ['Toutes les villes', ...PropertiesData.cities].map((city) {
             return DropdownMenuItem(value: city, child: Text(city));
@@ -585,13 +633,38 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
         const SizedBox(height: 15),
 
+        DropdownButtonFormField<String>(
+          key: ValueKey(selectedStatus),
+          initialValue: selectedStatus,
+          isExpanded: true,
+
+          decoration: filterDecoration(
+            'Statut de la propriété',
+            Icons.fact_check_outlined,
+          ),
+
+          items: ['Tous', 'Disponible', 'Réservé', 'Vendu', 'Déjà loué'].map((
+            status,
+          ) {
+            return DropdownMenuItem(value: status, child: Text(status));
+          }).toList(),
+
+          onChanged: (value) {
+            setState(() {
+              selectedStatus = value ?? 'Tous';
+            });
+          },
+        ),
+
+        const SizedBox(height: 15),
+
         Wrap(
           spacing: 10,
 
           children: [
             filterChip('Tous', 'Tous'),
-            filterChip('À vendre', 'vente'),
-            filterChip('À louer', 'location'),
+            filterChip('Vente', 'vente'),
+            filterChip('Location', 'location'),
           ],
         ),
       ],
@@ -618,97 +691,152 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
   }
 
+  Widget statusBadge(String status) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+
+      decoration: BoxDecoration(
+        color: statusColor(status),
+        borderRadius: BorderRadius.circular(20),
+      ),
+
+      child: Text(
+        status,
+
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 12,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    );
+  }
+
   Widget propertyTile(Map<String, String> property) {
+    final status = property['status'] ?? 'Disponible';
+
     return Card(
       color: Colors.white,
-
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: 15),
 
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
 
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(15),
 
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
+            Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
 
-              child: Image.asset(
-                property['image']!,
-                width: 90,
-                height: 100,
-                fit: BoxFit.cover,
+                  child: Image.asset(
+                    property['image']!,
+                    width: 100,
+                    height: 115,
+                    fit: BoxFit.cover,
 
-                errorBuilder: (context, error, stack) {
-                  return Container(
-                    width: 90,
-                    height: 100,
-                    color: beige,
+                    errorBuilder: (context, error, stack) {
+                      return Container(
+                        width: 100,
+                        height: 115,
+                        color: beige,
 
-                    child: const Icon(Icons.home, color: green),
-                  );
-                },
-              ),
+                        child: const Icon(Icons.home, color: green),
+                      );
+                    },
+                  ),
+                ),
+
+                const SizedBox(width: 15),
+
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+
+                    children: [
+                      Text(
+                        property['reference'] ?? '',
+
+                        style: const TextStyle(
+                          color: Colors.grey,
+                          fontSize: 12,
+                        ),
+                      ),
+
+                      const SizedBox(height: 5),
+
+                      Text(
+                        property['name'] ?? '',
+
+                        style: const TextStyle(
+                          color: green,
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+
+                      const SizedBox(height: 5),
+
+                      Text(property['city'] ?? ''),
+
+                      const SizedBox(height: 5),
+
+                      Text(
+                        property['price'] ?? '',
+
+                        style: const TextStyle(
+                          color: green,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+
+                      const SizedBox(height: 5),
+
+                      Text(property['type'] == 'vente' ? 'Vente' : 'Location'),
+
+                      const SizedBox(height: 10),
+
+                      statusBadge(status),
+                    ],
+                  ),
+                ),
+              ],
             ),
 
-            const SizedBox(width: 15),
+            const Divider(height: 30),
 
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
 
-                children: [
-                  Text(
-                    property['reference'] ?? '',
+              children: [
+                OutlinedButton.icon(
+                  onPressed: () => openDetails(property),
 
-                    style: const TextStyle(color: Colors.grey, fontSize: 12),
+                  icon: const Icon(Icons.visibility_outlined),
+
+                  label: const Text('Consulter'),
+
+                  style: OutlinedButton.styleFrom(foregroundColor: green),
+                ),
+
+                ElevatedButton.icon(
+                  onPressed: () => openEditProperty(property),
+
+                  icon: const Icon(Icons.edit_outlined),
+
+                  label: const Text('Modifier'),
+
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: green,
+                    foregroundColor: gold,
                   ),
-
-                  const SizedBox(height: 5),
-
-                  Text(
-                    property['name'] ?? '',
-
-                    style: const TextStyle(
-                      color: green,
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-
-                  const SizedBox(height: 5),
-
-                  Text(property['city'] ?? ''),
-
-                  const SizedBox(height: 5),
-
-                  Text(
-                    property['price'] ?? '',
-
-                    style: const TextStyle(
-                      color: green,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-
-                  const SizedBox(height: 5),
-
-                  Text(
-                    property['type'] == 'vente' ? 'À vendre' : 'À louer',
-
-                    style: const TextStyle(color: Colors.grey),
-                  ),
-                ],
-              ),
-            ),
-
-            IconButton(
-              tooltip: 'Consulter la propriété',
-
-              onPressed: () => openDetails(property),
-
-              icon: const Icon(Icons.visibility_outlined, color: green),
+                ),
+              ],
             ),
           ],
         ),
@@ -839,9 +967,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
                   const SizedBox(height: 20),
 
+                  statusSummary(),
+
+                  const SizedBox(height: 20),
+
                   cityStatistics(),
 
-                  const SizedBox(height: 30),
+                  const SizedBox(height: 25),
 
                   OutlinedButton.icon(
                     onPressed: showUsers,
