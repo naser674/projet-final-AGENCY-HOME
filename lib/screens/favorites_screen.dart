@@ -18,10 +18,84 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
   final favoritesService = FavoritesService.instance;
 
+  String selectedStatus = 'Tous';
+
+  bool isLoading = true;
+  bool loadFailed = false;
+
   @override
   void initState() {
     super.initState();
-    favoritesService.init();
+    loadFavorites();
+  }
+
+  Future<void> loadFavorites() async {
+    setState(() {
+      isLoading = true;
+      loadFailed = false;
+    });
+
+    try {
+      await favoritesService.init();
+
+      if (!mounted) return;
+
+      setState(() => isLoading = false);
+    } catch (_) {
+      if (!mounted) return;
+
+      setState(() {
+        isLoading = false;
+        loadFailed = true;
+      });
+    }
+  }
+
+  List<Map<String, String>> get favoriteProperties {
+    return PropertiesData.properties
+        .where((property) => favoritesService.isFavorite(property['id'] ?? ''))
+        .toList()
+        .reversed
+        .toList();
+  }
+
+  Color statusColor(String status) {
+    switch (status) {
+      case 'Vendu':
+        return Colors.red.shade800;
+
+      case 'Déjà loué':
+        return Colors.blue.shade800;
+
+      case 'Réservé':
+        return Colors.orange.shade900;
+
+      default:
+        return green;
+    }
+  }
+
+  IconData statusIcon(String status) {
+    switch (status) {
+      case 'Vendu':
+        return Icons.sell_outlined;
+
+      case 'Déjà loué':
+        return Icons.key;
+
+      case 'Réservé':
+        return Icons.schedule;
+
+      default:
+        return Icons.check_circle_outline;
+    }
+  }
+
+  void showMessage(String message) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message), backgroundColor: green));
   }
 
   Future<void> removeFavorite(Map<String, String> property) async {
@@ -30,33 +104,29 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Bien retiré des favoris'),
-          backgroundColor: green,
-        ),
-      );
+      showMessage('Bien retiré des favoris');
     } catch (_) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Impossible de retirer ce favori.')),
-      );
+      showMessage('Impossible de retirer ce favori.');
     }
   }
 
-  void openDetails(Map<String, String> property) {
-    Navigator.push(
+  Future<void> openDetails(Map<String, String> property) async {
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => DetailsScreen(property: property),
       ),
     );
+
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   Future<void> clearFavorites() async {
     final confirmed = await showDialog<bool>(
       context: context,
+
       builder: (dialogContext) => AlertDialog(
         title: const Text('Supprimer les favoris'),
 
@@ -64,16 +134,14 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
         actions: [
           TextButton(
-            onPressed: () {
-              Navigator.pop(dialogContext, false);
-            },
+            onPressed: () => Navigator.pop(dialogContext, false),
+
             child: const Text('Annuler'),
           ),
 
           TextButton(
-            onPressed: () {
-              Navigator.pop(dialogContext, true);
-            },
+            onPressed: () => Navigator.pop(dialogContext, true),
+
             child: const Text('Supprimer', style: TextStyle(color: Colors.red)),
           ),
         ],
@@ -84,18 +152,18 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
     try {
       await favoritesService.clearFavorites();
-    } catch (_) {
+
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Impossible de supprimer les favoris.')),
-      );
+      showMessage('Tous les favoris ont été supprimés.');
+    } catch (_) {
+      showMessage('Impossible de supprimer les favoris.');
     }
   }
 
   Widget emptyFavorites() {
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(30),
 
         child: Column(
@@ -117,7 +185,9 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
             const Text(
               'Aucun favori pour le moment',
+
               textAlign: TextAlign.center,
+
               style: TextStyle(
                 fontSize: 25,
                 fontWeight: FontWeight.bold,
@@ -131,7 +201,9 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
               'Retrouvez ici toutes les propriétés '
               'que vous aimez. Ajoutez un bien à vos '
               'favoris en cliquant sur le cœur.',
+
               textAlign: TextAlign.center,
+
               style: TextStyle(fontSize: 16, color: Colors.grey, height: 1.6),
             ),
 
@@ -156,10 +228,60 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     );
   }
 
+  Widget statusBadge(String status) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+
+      decoration: BoxDecoration(
+        color: statusColor(status),
+        borderRadius: BorderRadius.circular(20),
+      ),
+
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+
+        children: [
+          Icon(statusIcon(status), size: 17, color: Colors.white),
+
+          const SizedBox(width: 6),
+
+          Text(
+            status.toUpperCase(),
+
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget characteristic(IconData icon, String value) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+
+      children: [
+        Icon(icon, color: green, size: 20),
+
+        const SizedBox(width: 5),
+
+        Text(value),
+      ],
+    );
+  }
+
   Widget propertyCard(Map<String, String> property) {
+    final status = property['status'] ?? 'Disponible';
+
+    final available = status == 'Disponible';
+
     return Card(
       color: Colors.white,
       elevation: 3,
+
       margin: const EdgeInsets.only(bottom: 25),
 
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -175,25 +297,34 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
               GestureDetector(
                 onTap: () => openDetails(property),
 
-                child: Image.asset(
-                  property['image']!,
-                  height: 250,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
+                child: ColorFiltered(
+                  colorFilter: ColorFilter.mode(
+                    available ? Colors.transparent : Colors.black26,
 
-                  errorBuilder: (context, error, stack) {
-                    return Container(
-                      height: 250,
-                      color: beige,
-                      child: const Center(
-                        child: Icon(
-                          Icons.home_work_outlined,
-                          size: 70,
-                          color: green,
+                    BlendMode.darken,
+                  ),
+
+                  child: Image.asset(
+                    property['image']!,
+                    height: 250,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+
+                    errorBuilder: (context, error, stack) {
+                      return Container(
+                        height: 250,
+                        color: beige,
+
+                        child: const Center(
+                          child: Icon(
+                            Icons.home_work_outlined,
+                            size: 70,
+                            color: green,
+                          ),
                         ),
-                      ),
-                    );
-                  },
+                      );
+                    },
+                  ),
                 ),
               ),
 
@@ -209,11 +340,12 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
                   decoration: BoxDecoration(
                     color: green,
+
                     borderRadius: BorderRadius.circular(20),
                   ),
 
                   child: Text(
-                    property['type'] == 'vente' ? 'À VENDRE' : 'À LOUER',
+                    property['type'] == 'vente' ? 'VENTE' : 'LOCATION',
 
                     style: const TextStyle(
                       color: gold,
@@ -234,14 +366,14 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                   child: IconButton(
                     tooltip: 'Retirer des favoris',
 
-                    onPressed: () {
-                      removeFavorite(property);
-                    },
+                    onPressed: () => removeFavorite(property),
 
                     icon: const Icon(Icons.favorite, color: Colors.red),
                   ),
                 ),
               ),
+
+              Positioned(bottom: 15, left: 15, child: statusBadge(status)),
             ],
           ),
 
@@ -252,6 +384,18 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
 
               children: [
+                Text(
+                  "${property['reference']} • "
+                  "${property['category']}",
+
+                  style: const TextStyle(
+                    color: Colors.grey,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+
+                const SizedBox(height: 10),
+
                 Text(
                   property['price'] ?? '',
 
@@ -279,45 +423,77 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                   children: [
                     const Icon(Icons.location_on_outlined, color: green),
 
+                    const SizedBox(width: 5),
+
                     Expanded(child: Text(property['city'] ?? '')),
                   ],
                 ),
 
-                const SizedBox(height: 20),
+                const Divider(height: 30),
 
                 Wrap(
                   spacing: 20,
                   runSpacing: 12,
 
                   children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.square_foot, color: green),
-                        const SizedBox(width: 5),
-                        Text(property['surface'] ?? ''),
-                      ],
+                    characteristic(
+                      Icons.square_foot,
+                      property['surface'] ?? '',
                     ),
 
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.bed_outlined, color: green),
-                        const SizedBox(width: 5),
-                        Text(property['bedrooms'] ?? ''),
-                      ],
+                    characteristic(
+                      Icons.bed_outlined,
+                      property['bedrooms'] ?? '',
                     ),
 
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.meeting_room_outlined, color: green),
-                        const SizedBox(width: 5),
-                        Text(property['rooms'] ?? ''),
-                      ],
+                    characteristic(
+                      Icons.meeting_room_outlined,
+                      property['rooms'] ?? '',
+                    ),
+
+                    characteristic(
+                      Icons.bathtub_outlined,
+                      "${property['bathrooms']} SDB",
                     ),
                   ],
                 ),
+
+                if (!available) ...[
+                  const SizedBox(height: 20),
+
+                  Container(
+                    padding: const EdgeInsets.all(15),
+
+                    decoration: BoxDecoration(
+                      color: beige,
+
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+
+                    child: Row(
+                      children: [
+                        Icon(Icons.info_outline, color: statusColor(status)),
+
+                        const SizedBox(width: 10),
+
+                        Expanded(
+                          child: Text(
+                            status == 'Vendu'
+                                ? 'Cette propriété a été vendue.'
+                                : status == 'Déjà loué'
+                                ? 'Cette propriété est déjà louée.'
+                                : 'Cette propriété est indisponible.',
+
+                            style: TextStyle(
+                              color: statusColor(status),
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
 
                 const SizedBox(height: 20),
 
@@ -325,9 +501,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                   width: double.infinity,
 
                   child: ElevatedButton.icon(
-                    onPressed: () {
-                      openDetails(property);
-                    },
+                    onPressed: () => openDetails(property),
 
                     icon: const Icon(Icons.arrow_forward),
 
@@ -348,17 +522,220 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     );
   }
 
+  Widget filterDropdown() {
+    return DropdownButtonFormField<String>(
+      key: ValueKey(selectedStatus),
+
+      initialValue: selectedStatus,
+      isExpanded: true,
+
+      decoration: InputDecoration(
+        labelText: 'Disponibilité',
+
+        prefixIcon: const Icon(Icons.fact_check_outlined, color: green),
+
+        filled: true,
+        fillColor: Colors.white,
+
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)),
+      ),
+
+      items: ['Tous', 'Disponible', 'Réservé', 'Vendu', 'Déjà loué'].map((
+        status,
+      ) {
+        return DropdownMenuItem(
+          value: status,
+
+          child: Text(status == 'Tous' ? 'Tous les statuts' : status),
+        );
+      }).toList(),
+
+      onChanged: (value) {
+        setState(() {
+          selectedStatus = value ?? 'Tous';
+        });
+      },
+    );
+  }
+
+  Widget summary(List<Map<String, String>> properties) {
+    final available = properties
+        .where(
+          (property) => (property['status'] ?? 'Disponible') == 'Disponible',
+        )
+        .length;
+
+    final unavailable = properties.length - available;
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+
+      decoration: BoxDecoration(
+        color: green,
+        borderRadius: BorderRadius.circular(20),
+      ),
+
+      child: Column(
+        children: [
+          const Icon(Icons.favorite, color: gold, size: 45),
+
+          const SizedBox(height: 12),
+
+          Text(
+            '${properties.length} favoris',
+
+            style: const TextStyle(
+              color: gold,
+              fontSize: 26,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+
+          const SizedBox(height: 15),
+
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  children: [
+                    Text(
+                      '$available',
+
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 25,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+
+                    const Text(
+                      'Disponibles',
+                      style: TextStyle(color: Colors.white),
+                    ),
+                  ],
+                ),
+              ),
+
+              Expanded(
+                child: Column(
+                  children: [
+                    Text(
+                      '$unavailable',
+
+                      style: const TextStyle(
+                        color: gold,
+                        fontSize: 25,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+
+                    const Text(
+                      'Indisponibles',
+                      style: TextStyle(color: Colors.white),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget emptyResults() {
+    return Padding(
+      padding: const EdgeInsets.all(30),
+
+      child: Column(
+        children: [
+          const Icon(Icons.search_off, color: green, size: 65),
+
+          const SizedBox(height: 15),
+
+          const Text(
+            'Aucun favori ne correspond à ce statut.',
+            textAlign: TextAlign.center,
+          ),
+
+          const SizedBox(height: 15),
+
+          OutlinedButton(
+            onPressed: () {
+              setState(() {
+                selectedStatus = 'Tous';
+              });
+            },
+
+            child: const Text('Afficher tous les favoris'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget favoritesContent(List<Map<String, String>> properties) {
+    final filtered = properties
+        .where(
+          (property) =>
+              selectedStatus == 'Tous' ||
+              (property['status'] ?? 'Disponible') == selectedStatus,
+        )
+        .toList();
+
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 850),
+
+        child: ListView(
+          padding: const EdgeInsets.all(24),
+
+          children: [
+            const Text(
+              'Vos propriétés préférées',
+
+              style: TextStyle(
+                fontSize: 28,
+                color: green,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+
+            const SizedBox(height: 20),
+
+            summary(properties),
+
+            const SizedBox(height: 25),
+
+            filterDropdown(),
+
+            const SizedBox(height: 20),
+
+            Text(
+              '${filtered.length} propriété(s)',
+
+              style: const TextStyle(color: green, fontWeight: FontWeight.bold),
+            ),
+
+            const SizedBox(height: 20),
+
+            if (filtered.isEmpty)
+              emptyResults()
+            else
+              ...filtered.map(propertyCard),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: favoritesService,
 
       builder: (context, child) {
-        final properties = PropertiesData.properties
-            .where(
-              (property) => favoritesService.isFavorite(property['id'] ?? ''),
-            )
-            .toList();
+        final properties = favoriteProperties;
 
         return Scaffold(
           backgroundColor: beige,
@@ -370,54 +747,48 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             title: const Text('Mes favoris'),
 
             actions: [
-              if (properties.isNotEmpty)
+              IconButton(
+                tooltip: 'Actualiser',
+
+                onPressed: isLoading ? null : loadFavorites,
+
+                icon: const Icon(Icons.refresh),
+              ),
+
+              if (favoritesService.count > 0)
                 IconButton(
                   tooltip: 'Supprimer tous les favoris',
+
                   onPressed: clearFavorites,
+
                   icon: const Icon(Icons.delete_outline),
                 ),
             ],
           ),
 
-          body: properties.isEmpty
-              ? emptyFavorites()
-              : Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 850),
+          body: isLoading
+              ? const Center(child: CircularProgressIndicator(color: green))
+              : loadFailed
+              ? Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
 
-                    child: ListView(
-                      padding: const EdgeInsets.all(24),
+                    children: [
+                      const Text('Impossible de charger les favoris.'),
 
-                      children: [
-                        const Text(
-                          'Vos propriétés préférées',
+                      const SizedBox(height: 15),
 
-                          style: TextStyle(
-                            fontSize: 28,
-                            color: green,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                      OutlinedButton(
+                        onPressed: loadFavorites,
 
-                        const SizedBox(height: 10),
-
-                        Text(
-                          '${properties.length} bien(s) '
-                          'enregistré(s)',
-
-                          style: const TextStyle(
-                            fontSize: 16,
-                            color: Colors.grey,
-                          ),
-                        ),
-
-                        const SizedBox(height: 25),
-
-                        ...properties.map(propertyCard),
-                      ],
-                    ),
+                        child: const Text('Réessayer'),
+                      ),
+                    ],
                   ),
-                ),
+                )
+              : properties.isEmpty
+              ? emptyFavorites()
+              : favoritesContent(properties),
         );
       },
     );

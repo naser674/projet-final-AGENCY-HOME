@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/properties_data.dart';
+import '../services/property_service.dart';
 import 'details_screen.dart';
 
 class ReservationsScreen extends StatefulWidget {
@@ -44,12 +45,46 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
     return date != null && date.isAfter(DateTime.now());
   }
 
+  String propertyStatus(Map<String, String> reservation) {
+    final property = PropertyService.getProperty(reservation['id'] ?? '');
+
+    if (property == null) return 'Supprimé';
+
+    return property['status'] ?? 'Disponible';
+  }
+
+  bool needsAttention(Map<String, String> reservation) {
+    return isUpcoming(reservation) &&
+        propertyStatus(reservation) != 'Disponible';
+  }
+
+  Color statusColor(String status) {
+    switch (status) {
+      case 'Vendu':
+      case 'Supprimé':
+        return Colors.red.shade800;
+      case 'Déjà loué':
+        return Colors.blue.shade800;
+      case 'Réservé':
+        return Colors.orange.shade900;
+      default:
+        return green;
+    }
+  }
+
   String formatDate(String date) {
     final parts = date.split('-');
 
     if (parts.length != 3) return date;
 
     return '${parts[2]}/${parts[1]}/${parts[0]}';
+  }
+
+  void showMessage(String message) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(backgroundColor: green, content: Text(message)));
   }
 
   Future<void> loadReservations() async {
@@ -61,11 +96,12 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
     });
 
     try {
+      await PropertyService.init();
+
       final List<Map<String, String>> loaded = [];
 
       for (final property in PropertiesData.properties) {
         final id = property['id']!;
-
         final storageKey = 'agency_home_bookings_$id';
 
         final bookings = await prefs.getStringList(storageKey) ?? [];
@@ -110,7 +146,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
   }
 
   Future<void> cancelReservation(Map<String, String> reservation) async {
-    if (isCancelling) return;
+    if (isCancelling || isLoading) return;
 
     final confirmed = await showDialog<bool>(
       context: context,
@@ -123,21 +159,18 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
           "Bien : ${reservation['name']}\n\n"
           "Date : ${formatDate(reservation['date']!)}\n"
           "Heure : ${reservation['time']}\n\n"
-          'Ce créneau redeviendra disponible.',
+          "Voulez-vous annuler cette réservation ?",
         ),
 
         actions: [
           TextButton(
-            onPressed: () {
-              Navigator.pop(dialogContext, false);
-            },
+            onPressed: () => Navigator.pop(dialogContext, false),
             child: const Text('Conserver'),
           ),
 
           TextButton(
-            onPressed: () {
-              Navigator.pop(dialogContext, true);
-            },
+            onPressed: () => Navigator.pop(dialogContext, true),
+
             child: const Text(
               'Annuler la visite',
               style: TextStyle(color: Colors.red),
@@ -151,14 +184,14 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
       return;
     }
 
-    setState(() {
-      isCancelling = true;
-    });
+    setState(() => isCancelling = true);
 
     try {
       final storageKey = reservation['storageKey']!;
 
-      final bookings = await prefs.getStringList(storageKey) ?? [];
+      final bookings = List<String>.from(
+        await prefs.getStringList(storageKey) ?? [],
+      );
 
       bookings.remove(reservation['bookingKey']);
 
@@ -170,35 +203,28 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          backgroundColor: green,
-
-          content: Text('Visite annulée. Le créneau est libéré.'),
-        ),
-      );
+      showMessage('Votre visite a été annulée.');
     } catch (_) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Impossible d’annuler cette réservation.'),
-        ),
-      );
+      showMessage('Impossible d’annuler cette réservation.');
     } finally {
       if (mounted) {
-        setState(() {
-          isCancelling = false;
-        });
+        setState(() => isCancelling = false);
       }
     }
   }
 
   Future<void> openDetails(Map<String, String> reservation) async {
+    final property = PropertyService.getProperty(reservation['id'] ?? '');
+
+    if (property == null) {
+      showMessage('Cette propriété a été supprimée.');
+      return;
+    }
+
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => DetailsScreen(property: reservation),
+        builder: (context) => DetailsScreen(property: property),
       ),
     );
 
@@ -208,15 +234,21 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
   }
 
   List<Map<String, String>> get filteredReservations {
-    if (selectedFilter == 'Toutes') {
-      return reservations;
-    }
+    switch (selectedFilter) {
+      case 'À venir':
+        return reservations.where(isUpcoming).toList();
 
-    return reservations.where((reservation) {
-      return selectedFilter == 'À venir'
-          ? isUpcoming(reservation)
-          : !isUpcoming(reservation);
-    }).toList();
+      case 'Passées':
+        return reservations
+            .where((reservation) => !isUpcoming(reservation))
+            .toList();
+
+      case 'À vérifier':
+        return reservations.where(needsAttention).toList();
+
+      default:
+        return reservations;
+    }
   }
 
   Widget filterButton(String title) {
@@ -224,7 +256,6 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
 
     return ChoiceChip(
       label: Text(title),
-
       selected: selected,
       selectedColor: green,
       backgroundColor: Colors.white,
@@ -237,10 +268,8 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
 
       padding: const EdgeInsets.all(12),
 
-      onSelected: (value) {
-        setState(() {
-          selectedFilter = title;
-        });
+      onSelected: (_) {
+        setState(() => selectedFilter = title);
       },
     );
   }
@@ -252,7 +281,6 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
       child: Row(
         children: [
           Icon(icon, color: green),
-
           const SizedBox(width: 12),
 
           Text(
@@ -266,12 +294,97 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
     );
   }
 
+  Widget badge(String title, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
+
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(20),
+      ),
+
+      child: Text(
+        title,
+
+        style: const TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.bold,
+          fontSize: 12,
+        ),
+      ),
+    );
+  }
+
+  Widget warningCard(String status) {
+    final color = statusColor(status);
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+
+      decoration: BoxDecoration(
+        color: beige,
+        border: Border.all(color: color),
+        borderRadius: BorderRadius.circular(15),
+      ),
+
+      child: Row(
+        children: [
+          Icon(Icons.warning_amber_rounded, color: color, size: 35),
+
+          const SizedBox(width: 12),
+
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+
+              children: [
+                Text(
+                  'Attention : propriété indisponible',
+
+                  style: TextStyle(color: color, fontWeight: FontWeight.bold),
+                ),
+
+                const SizedBox(height: 8),
+
+                Text('Statut actuel : $status.'),
+
+                const SizedBox(height: 8),
+
+                const Text(
+                  'Votre ancienne réservation est '
+                  'toujours enregistrée. '
+                  'La visite doit être vérifiée. '
+                  'Vous pouvez annuler votre réservation.',
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget reservationCard(Map<String, String> reservation) {
     final upcoming = isUpcoming(reservation);
+    final status = propertyStatus(reservation);
+    final attention = needsAttention(reservation);
+
+    final visitLabel = !upcoming
+        ? 'PASSÉE'
+        : attention
+        ? 'À VÉRIFIER'
+        : 'CONFIRMÉE';
+
+    final visitColor = !upcoming
+        ? Colors.grey.shade700
+        : attention
+        ? Colors.orange.shade900
+        : green;
 
     return Card(
       color: Colors.white,
       elevation: 4,
+
       margin: const EdgeInsets.only(bottom: 25),
       clipBehavior: Clip.antiAlias,
 
@@ -284,21 +397,21 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
           Stack(
             children: [
               Image.asset(
-                reservation['image']!,
+                reservation['image'] ?? 'assets/images/agency_001.jpg',
+
                 height: 240,
                 width: double.infinity,
                 fit: BoxFit.cover,
 
                 errorBuilder: (context, error, stack) {
-                  return Container(
+                  return const SizedBox(
                     height: 240,
-                    color: beige,
 
-                    child: const Center(
+                    child: Center(
                       child: Icon(
                         Icons.home_work_outlined,
-                        color: green,
                         size: 80,
+                        color: green,
                       ),
                     ),
                   );
@@ -308,28 +421,14 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
               Positioned(
                 top: 15,
                 left: 15,
+                child: badge(visitLabel, visitColor),
+              ),
 
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 15,
-                    vertical: 10,
-                  ),
+              Positioned(
+                bottom: 15,
+                left: 15,
 
-                  decoration: BoxDecoration(
-                    color: upcoming ? green : Colors.grey,
-
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-
-                  child: Text(
-                    upcoming ? 'CONFIRMÉE' : 'PASSÉE',
-
-                    style: TextStyle(
-                      color: upcoming ? gold : Colors.white,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
+                child: badge(status.toUpperCase(), statusColor(status)),
               ),
             ],
           ),
@@ -351,7 +450,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                   ),
                 ),
 
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
 
                 Row(
                   children: [
@@ -395,15 +494,26 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
 
                 informationRow(Icons.person_outline, 'Agence', 'Agency Home'),
 
+                informationRow(
+                  Icons.info_outline,
+                  'Statut actuel du bien',
+                  status,
+                ),
+
+                if (attention) ...[
+                  const SizedBox(height: 20),
+                  warningCard(status),
+                ],
+
                 const SizedBox(height: 20),
 
                 SizedBox(
                   width: double.infinity,
 
                   child: ElevatedButton.icon(
-                    onPressed: () {
-                      openDetails(reservation);
-                    },
+                    onPressed: isCancelling || status == 'Supprimé'
+                        ? null
+                        : () => openDetails(reservation),
 
                     icon: const Icon(Icons.visibility_outlined),
 
@@ -426,9 +536,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                     child: OutlinedButton.icon(
                       onPressed: isCancelling
                           ? null
-                          : () {
-                              cancelReservation(reservation);
-                            },
+                          : () => cancelReservation(reservation),
 
                       icon: const Icon(Icons.event_busy),
 
@@ -451,18 +559,99 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
     );
   }
 
+  Widget summaryCard(
+    String title,
+    int count,
+    IconData icon, {
+    Color color = green,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(20),
+      ),
+
+      child: Column(
+        children: [
+          Icon(icon, color: gold, size: 35),
+
+          const SizedBox(height: 12),
+
+          Text(
+            '$count',
+
+            style: const TextStyle(
+              color: gold,
+              fontSize: 32,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+
+          const SizedBox(height: 8),
+
+          Text(
+            title,
+            textAlign: TextAlign.center,
+
+            style: const TextStyle(color: Colors.white, fontSize: 15),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget statistics() {
+    final upcoming = reservations.where(isUpcoming).length;
+
+    final past = reservations.length - upcoming;
+
+    final attention = reservations.where(needsAttention).length;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return GridView.count(
+          crossAxisCount: constraints.maxWidth >= 600 ? 3 : 2,
+
+          shrinkWrap: true,
+
+          physics: const NeverScrollableScrollPhysics(),
+
+          mainAxisSpacing: 12,
+          crossAxisSpacing: 12,
+          mainAxisExtent: 170,
+
+          children: [
+            summaryCard('À venir', upcoming, Icons.event_available),
+
+            summaryCard('Passées', past, Icons.history),
+
+            summaryCard(
+              'À vérifier',
+              attention,
+              Icons.warning_amber_rounded,
+              color: Colors.orange.shade900,
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   Widget emptyReservations() {
     return Padding(
       padding: const EdgeInsets.all(35),
 
       child: Column(
         children: [
-          const Icon(Icons.calendar_month_outlined, color: gold, size: 100),
+          const Icon(Icons.calendar_month_outlined, color: gold, size: 90),
 
           const SizedBox(height: 25),
 
           const Text(
             'Aucune réservation',
+
             textAlign: TextAlign.center,
 
             style: TextStyle(
@@ -475,9 +664,11 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
           const SizedBox(height: 15),
 
           Text(
-            selectedFilter == 'Passées'
+            selectedFilter == 'À vérifier'
+                ? 'Aucune visite ne nécessite de vérification.'
+                : selectedFilter == 'Passées'
                 ? 'Vous n’avez aucune visite passée.'
-                : 'Retrouvez ici vos prochaines visites immobilières.',
+                : 'Aucune visite dans cette catégorie.',
 
             textAlign: TextAlign.center,
 
@@ -504,14 +695,80 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final upcomingCount = reservations.where(isUpcoming).length;
-
-    final pastCount = reservations.length - upcomingCount;
-
+  Widget reservationsContent() {
     final filtered = filteredReservations;
 
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 850),
+
+        child: ListView(
+          padding: const EdgeInsets.all(24),
+
+          children: [
+            const Text(
+              'Vos visites immobilières',
+
+              style: TextStyle(
+                fontSize: 30,
+                fontWeight: FontWeight.bold,
+                color: green,
+              ),
+            ),
+
+            const SizedBox(height: 12),
+
+            const Text('Consultez et gérez vos réservations.'),
+
+            const SizedBox(height: 25),
+
+            statistics(),
+
+            const SizedBox(height: 25),
+
+            Wrap(
+              spacing: 12,
+              runSpacing: 10,
+
+              children: [
+                filterButton('À venir'),
+                filterButton('Passées'),
+                filterButton('À vérifier'),
+                filterButton('Toutes'),
+              ],
+            ),
+
+            const SizedBox(height: 25),
+
+            const Text(
+              'Réservations de démonstration '
+              'enregistrées sur cet appareil.',
+
+              style: TextStyle(color: Colors.grey),
+            ),
+
+            const SizedBox(height: 15),
+
+            Text(
+              '${filtered.length} réservation(s)',
+
+              style: const TextStyle(color: green, fontWeight: FontWeight.bold),
+            ),
+
+            const SizedBox(height: 20),
+
+            if (filtered.isEmpty)
+              emptyReservations()
+            else
+              ...filtered.map(reservationCard),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: beige,
 
@@ -535,127 +792,26 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
           ? const Center(child: CircularProgressIndicator(color: green))
           : hasError
           ? Center(
-              child: ElevatedButton.icon(
-                onPressed: loadReservations,
-                icon: const Icon(Icons.refresh),
-                label: const Text('Réessayer'),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+
+                children: [
+                  const Text(
+                    'Impossible de charger '
+                    'les réservations.',
+                  ),
+
+                  const SizedBox(height: 15),
+
+                  ElevatedButton.icon(
+                    onPressed: loadReservations,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Réessayer'),
+                  ),
+                ],
               ),
             )
-          : Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 850),
-
-                child: ListView(
-                  padding: const EdgeInsets.all(24),
-
-                  children: [
-                    const Text(
-                      'Vos visites immobilières',
-
-                      style: TextStyle(
-                        fontSize: 30,
-                        fontWeight: FontWeight.bold,
-                        color: green,
-                      ),
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    const Text('Consultez et gérez vos réservations.'),
-
-                    const SizedBox(height: 25),
-
-                    Row(
-                      children: [
-                        Expanded(
-                          child: summaryCard(
-                            'À venir',
-                            upcomingCount,
-                            Icons.event_available,
-                          ),
-                        ),
-
-                        const SizedBox(width: 15),
-
-                        Expanded(
-                          child: summaryCard(
-                            'Passées',
-                            pastCount,
-                            Icons.history,
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 25),
-
-                    Wrap(
-                      spacing: 12,
-                      runSpacing: 10,
-
-                      children: [
-                        filterButton('À venir'),
-                        filterButton('Passées'),
-                        filterButton('Toutes'),
-                      ],
-                    ),
-
-                    const SizedBox(height: 25),
-
-                    const Text(
-                      'Réservations de démonstration '
-                      'enregistrées sur cet appareil.',
-
-                      style: TextStyle(color: Colors.grey),
-                    ),
-
-                    const SizedBox(height: 20),
-
-                    if (filtered.isEmpty)
-                      emptyReservations()
-                    else
-                      ...filtered.map(reservationCard),
-                  ],
-                ),
-              ),
-            ),
-    );
-  }
-
-  Widget summaryCard(String title, int count, IconData icon) {
-    return Container(
-      padding: const EdgeInsets.all(22),
-
-      decoration: BoxDecoration(
-        color: green,
-        borderRadius: BorderRadius.circular(20),
-      ),
-
-      child: Column(
-        children: [
-          Icon(icon, color: gold, size: 35),
-
-          const SizedBox(height: 12),
-
-          Text(
-            '$count',
-
-            style: const TextStyle(
-              color: gold,
-              fontSize: 32,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-
-          const SizedBox(height: 8),
-
-          Text(
-            title,
-
-            style: const TextStyle(color: Colors.white, fontSize: 16),
-          ),
-        ],
-      ),
+          : reservationsContent(),
     );
   }
 }
