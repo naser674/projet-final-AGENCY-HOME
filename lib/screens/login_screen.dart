@@ -13,15 +13,17 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final formKey = GlobalKey<FormState>();
+
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
+
+  static const green = Color(0xFF12372A);
+  static const gold = Color(0xFFD4AF37);
+  static const beige = Color(0xFFF5EFE6);
 
   bool hidePassword = true;
   bool isLoading = false;
   bool rememberMe = false;
-
-  final green = const Color(0xFF12372A);
-  final gold = const Color(0xFFD4AF37);
 
   void openRegister() {
     Navigator.pushReplacement(
@@ -34,13 +36,20 @@ class _LoginScreenState extends State<LoginScreen> {
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        backgroundColor: beige,
+
         icon: const Icon(Icons.error_outline, size: 60, color: Colors.red),
+
         title: Text(title),
+
         content: Text(message),
+
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('OK'),
+            onPressed: () {
+              Navigator.pop(dialogContext);
+            },
+            child: const Text('OK', style: TextStyle(color: green)),
           ),
         ],
       ),
@@ -52,40 +61,48 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (!formKey.currentState!.validate()) return;
 
+    FocusScope.of(context).unfocus();
+
+    final email = emailController.text.trim().toLowerCase();
+
+    final password = passwordController.text;
+
     setState(() {
       isLoading = true;
     });
 
     try {
-      final success = await AuthService.login(
-        emailController.text,
-        passwordController.text,
-      );
+      final success = await AuthService.login(email, password);
 
       if (!mounted) return;
 
-      if (success) {
-        if (rememberMe) {
-          await AuthService.rememberSession(emailController.text);
-        } else {
-          await AuthService.logout();
-        }
-
-        if (!mounted) return;
-
-        passwordController.clear();
-
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const HomeScreen()),
-        );
-      } else {
+      if (!success) {
         showError(
           'Connexion refusée',
           'Adresse e-mail ou mot de passe incorrect.',
         );
+
+        return;
       }
-    } catch (e) {
+
+      if (rememberMe) {
+        await AuthService.rememberSession(email);
+      } else {
+        await AuthService.forgetRememberedSession();
+      }
+
+      if (!mounted) return;
+
+      passwordController.clear();
+
+      Navigator.pushAndRemoveUntil(
+        context,
+
+        MaterialPageRoute(builder: (context) => const HomeScreen()),
+
+        (route) => false,
+      );
+    } catch (_) {
       if (!mounted) return;
 
       showError(
@@ -105,32 +122,54 @@ class _LoginScreenState extends State<LoginScreen> {
   void dispose() {
     emailController.dispose();
     passwordController.dispose();
+
     super.dispose();
+  }
+
+  InputDecoration fieldDecoration(String label, IconData icon) {
+    return InputDecoration(
+      labelText: label,
+
+      prefixIcon: Icon(icon, color: green),
+
+      filled: true,
+      fillColor: Colors.white,
+
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5EFE6),
+      backgroundColor: beige,
+
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
+
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
+              constraints: const BoxConstraints(maxWidth: 450),
+
               child: Form(
                 key: formKey,
+
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
+
                   children: [
-                    Row(
+                    const Row(
                       children: [
                         Icon(Icons.home_work_rounded, color: green, size: 35),
-                        const SizedBox(width: 10),
+
+                        SizedBox(width: 10),
+
                         Text(
                           'agency home',
+
                           style: TextStyle(
-                            fontSize: 24,
+                            fontSize: 26,
                             fontWeight: FontWeight.bold,
                             color: green,
                           ),
@@ -138,38 +177,44 @@ class _LoginScreenState extends State<LoginScreen> {
                       ],
                     ),
 
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 25),
 
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(22),
+
                       child: Stack(
                         children: [
                           Image.asset(
                             'assets/images/appartement.jpg',
-                            height: 230,
+                            height: 250,
                             width: double.infinity,
                             fit: BoxFit.cover,
                           ),
+
                           Positioned.fill(
                             child: Container(
                               decoration: const BoxDecoration(
                                 gradient: LinearGradient(
                                   begin: Alignment.topCenter,
                                   end: Alignment.bottomCenter,
+
                                   colors: [Colors.transparent, Colors.black87],
                                 ),
                               ),
                             ),
                           ),
+
                           const Positioned(
-                            bottom: 20,
-                            left: 20,
-                            right: 20,
+                            bottom: 22,
+                            left: 22,
+                            right: 22,
+
                             child: Text(
                               'Le bon endroit,\npour la suite.',
+
                               style: TextStyle(
                                 color: Colors.white,
-                                fontSize: 26,
+                                fontSize: 28,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -178,10 +223,11 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
 
-                    const SizedBox(height: 25),
+                    const SizedBox(height: 30),
 
-                    Text(
+                    const Text(
                       'Heureux de vous revoir.',
+
                       style: TextStyle(
                         fontSize: 30,
                         fontWeight: FontWeight.bold,
@@ -189,74 +235,113 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
 
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
 
-                    const Text('Retrouvez vos coups de cœur et vos projets.'),
+                    const Text(
+                      'Retrouvez vos coups de cœur, '
+                      'vos visites et vos projets immobiliers.',
 
-                    const SizedBox(height: 25),
+                      style: TextStyle(fontSize: 15, height: 1.5),
+                    ),
+
+                    const SizedBox(height: 30),
 
                     TextFormField(
                       controller: emailController,
+
                       enabled: !isLoading,
+
                       keyboardType: TextInputType.emailAddress,
-                      decoration: const InputDecoration(
-                        labelText: 'Adresse e-mail',
-                        prefixIcon: Icon(Icons.email_outlined),
-                        border: OutlineInputBorder(),
+
+                      textInputAction: TextInputAction.next,
+
+                      autofillHints: const [AutofillHints.email],
+
+                      decoration: fieldDecoration(
+                        'Adresse e-mail',
+                        Icons.email_outlined,
                       ),
+
                       validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Entrez votre adresse e-mail';
+                        if (value == null ||
+                            !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+                                .hasMatch(value.trim())) {
+                          return 'Adresse e-mail invalide';
                         }
+
                         return null;
                       },
                     ),
 
-                    const SizedBox(height: 15),
+                    const SizedBox(height: 18),
 
                     TextFormField(
                       controller: passwordController,
+
                       enabled: !isLoading,
+
                       obscureText: hidePassword,
-                      decoration: InputDecoration(
-                        labelText: 'Mot de passe',
-                        prefixIcon: const Icon(Icons.lock_outline),
-                        border: const OutlineInputBorder(),
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            hidePassword
-                                ? Icons.visibility_off
-                                : Icons.visibility,
+
+                      autofillHints: const [AutofillHints.password],
+
+                      textInputAction: TextInputAction.done,
+
+                      onFieldSubmitted: (_) => login(),
+
+                      decoration:
+                          fieldDecoration(
+                            'Mot de passe',
+                            Icons.lock_outline,
+                          ).copyWith(
+                            suffixIcon: IconButton(
+                              tooltip: hidePassword
+                                  ? 'Afficher le mot de passe'
+                                  : 'Masquer le mot de passe',
+
+                              icon: Icon(
+                                hidePassword
+                                    ? Icons.visibility_off
+                                    : Icons.visibility,
+
+                                color: green,
+                              ),
+
+                              onPressed: () {
+                                setState(() {
+                                  hidePassword = !hidePassword;
+                                });
+                              },
+                            ),
                           ),
-                          onPressed: () {
-                            setState(() {
-                              hidePassword = !hidePassword;
-                            });
-                          },
-                        ),
-                      ),
+
                       validator: (value) {
                         if (value == null || value.isEmpty) {
                           return 'Entrez votre mot de passe';
                         }
+
                         return null;
                       },
                     ),
 
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
 
                     CheckboxListTile(
                       contentPadding: EdgeInsets.zero,
+
                       activeColor: green,
                       value: rememberMe,
+
                       controlAffinity: ListTileControlAffinity.leading,
-                      title: Text(
+
+                      title: const Text(
                         'Se souvenir de moi',
+
                         style: TextStyle(
                           color: green,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
+
                       onChanged: isLoading
                           ? null
                           : (value) {
@@ -266,22 +351,27 @@ class _LoginScreenState extends State<LoginScreen> {
                             },
                     ),
 
-                    const SizedBox(height: 15),
+                    const SizedBox(height: 18),
 
                     ElevatedButton(
+                      onPressed: isLoading ? null : login,
+
                       style: ElevatedButton.styleFrom(
                         backgroundColor: green,
                         foregroundColor: gold,
-                        padding: const EdgeInsets.all(18),
+
+                        padding: const EdgeInsets.all(20),
+
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(15),
                         ),
                       ),
-                      onPressed: isLoading ? null : login,
+
                       child: isLoading
-                          ? SizedBox(
+                          ? const SizedBox(
                               height: 24,
                               width: 24,
+
                               child: CircularProgressIndicator(
                                 color: gold,
                                 strokeWidth: 3,
@@ -289,24 +379,37 @@ class _LoginScreenState extends State<LoginScreen> {
                             )
                           : const Text(
                               'Se connecter',
+
                               style: TextStyle(
-                                fontSize: 17,
+                                fontSize: 18,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
                     ),
 
-                    const SizedBox(height: 15),
+                    const SizedBox(height: 20),
 
                     TextButton(
                       onPressed: isLoading ? null : openRegister,
-                      child: Text(
+
+                      child: const Text(
                         "Pas encore de compte ? S'inscrire",
+
                         style: TextStyle(
                           color: green,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
+                    ),
+
+                    const SizedBox(height: 20),
+
+                    const Text(
+                      'Agency Home — Votre partenaire immobilier',
+
+                      textAlign: TextAlign.center,
+
+                      style: TextStyle(color: Colors.grey, fontSize: 12),
                     ),
                   ],
                 ),
