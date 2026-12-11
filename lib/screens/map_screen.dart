@@ -1,0 +1,612 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:web/web.dart' as web;
+
+import '../data/properties_data.dart';
+import 'details_screen.dart';
+
+class MapScreen extends StatefulWidget {
+  const MapScreen({super.key});
+
+  @override
+  State<MapScreen> createState() => _MapScreenState();
+}
+
+class _MapScreenState extends State<MapScreen> {
+  static const green = Color(0xFF12372A);
+  static const gold = Color(0xFFD4AF37);
+  static const beige = Color(0xFFF5EFE6);
+
+  final mapController = MapController();
+  final properties = PropertiesData.properties;
+
+  String selectedCity = 'Toutes les villes';
+  String selectedType = 'Tous';
+
+  bool mapReady = false;
+
+  static final cityCenters = <String, LatLng>{
+    'Paris': LatLng(48.8566, 2.3522),
+    'Marseille': LatLng(43.2965, 5.3698),
+    'Lyon': LatLng(45.7640, 4.8357),
+    'Bordeaux': LatLng(44.8378, -0.5792),
+    'Nice': LatLng(43.7102, 7.2620),
+    'Toulouse': LatLng(43.6047, 1.4442),
+    'Lille': LatLng(50.6292, 3.0573),
+    'Nantes': LatLng(47.2184, -1.5536),
+    'Montpellier': LatLng(43.6108, 3.8767),
+    'Strasbourg': LatLng(48.5734, 7.7521),
+  };
+
+  static final positions = <String, LatLng>{
+    'Paris|Montmartre': LatLng(48.8867, 2.3400),
+    'Paris|Le Marais': LatLng(48.8578, 2.3590),
+    'Paris|Passy': LatLng(48.8575, 2.2800),
+    'Paris|Bastille': LatLng(48.8533, 2.3692),
+    'Paris|Montparnasse': LatLng(48.8422, 2.3220),
+
+    'Marseille|Vieux-Port': LatLng(43.2948, 5.3730),
+    'Marseille|Prado': LatLng(43.2690, 5.3880),
+    'Marseille|La Joliette': LatLng(43.3045, 5.3678),
+    'Marseille|Endoume': LatLng(43.2820, 5.3500),
+    'Marseille|Les Goudes': LatLng(43.2145, 5.3430),
+
+    'Lyon|Bellecour': LatLng(45.7578, 4.8320),
+    'Lyon|Croix-Rousse': LatLng(45.7745, 4.8320),
+    'Lyon|Confluence': LatLng(45.7395, 4.8155),
+    'Lyon|Part-Dieu': LatLng(45.7600, 4.8580),
+    'Lyon|Monplaisir': LatLng(45.7450, 4.8720),
+
+    'Bordeaux|Caudéran': LatLng(44.8510, -0.6180),
+    'Bordeaux|Chartrons': LatLng(44.8535, -0.5730),
+    'Bordeaux|Bastide': LatLng(44.8420, -0.5520),
+    'Bordeaux|Saint-Michel': LatLng(44.8330, -0.5650),
+    'Bordeaux|Centre': LatLng(44.8405, -0.5750),
+
+    'Nice|Cimiez': LatLng(43.7190, 7.2760),
+    'Nice|Vieux-Nice': LatLng(43.6960, 7.2760),
+    'Nice|Le Port': LatLng(43.6975, 7.2850),
+    'Nice|Fabron': LatLng(43.6890, 7.2250),
+    'Nice|Libération': LatLng(43.7105, 7.2610),
+
+    'Toulouse|Capitole': LatLng(43.6045, 1.4430),
+    'Toulouse|Carmes': LatLng(43.5975, 1.4440),
+    'Toulouse|Saint-Cyprien': LatLng(43.5990, 1.4280),
+    'Toulouse|Compans': LatLng(43.6110, 1.4350),
+    'Toulouse|Minimes': LatLng(43.6210, 1.4350),
+
+    'Lille|Vieux-Lille': LatLng(50.6420, 3.0630),
+    'Lille|Vauban': LatLng(50.6310, 3.0410),
+    'Lille|Wazemmes': LatLng(50.6250, 3.0500),
+    'Lille|Centre': LatLng(50.6340, 3.0640),
+    'Lille|Fives': LatLng(50.6310, 3.0910),
+
+    'Nantes|Centre': LatLng(47.2150, -1.5560),
+    'Nantes|Île de Nantes': LatLng(47.2050, -1.5500),
+    'Nantes|Doulon': LatLng(47.2280, -1.5120),
+    'Nantes|Chantenay': LatLng(47.2020, -1.5900),
+    'Nantes|Erdre': LatLng(47.2510, -1.5350),
+
+    'Montpellier|Antigone': LatLng(43.6080, 3.8900),
+    'Montpellier|Écusson': LatLng(43.6110, 3.8760),
+    'Montpellier|Port Marianne': LatLng(43.6010, 3.9000),
+    'Montpellier|Beaux-Arts': LatLng(43.6190, 3.8820),
+    'Montpellier|Aiguelongue': LatLng(43.6290, 3.8790),
+
+    'Strasbourg|Orangerie': LatLng(48.5920, 7.7730),
+    'Strasbourg|Krutenau': LatLng(48.5790, 7.7560),
+    'Strasbourg|Neudorf': LatLng(48.5650, 7.7580),
+    'Strasbourg|Robertsau': LatLng(48.6090, 7.7880),
+    'Strasbourg|Centre': LatLng(48.5830, 7.7460),
+  };
+
+  List<Map<String, String>> get filteredProperties {
+    return properties.where((property) {
+      final matchesCity =
+          selectedCity == 'Toutes les villes' ||
+          property['ville'] == selectedCity;
+
+      final matchesType =
+          selectedType == 'Tous' || property['type'] == selectedType;
+
+      return matchesCity && matchesType;
+    }).toList();
+  }
+
+  LatLng? getPosition(Map<String, String> property) {
+    final city = property['ville'] ?? '';
+    final neighborhood = property['neighborhood'] ?? '';
+
+    if (selectedCity == 'Toutes les villes') {
+      return cityCenters[city];
+    }
+
+    final latitude = double.tryParse(property['latitude'] ?? '');
+
+    final longitude = double.tryParse(property['longitude'] ?? '');
+
+    if (latitude != null &&
+        longitude != null &&
+        latitude.isFinite &&
+        longitude.isFinite &&
+        latitude.abs() <= 90 &&
+        longitude.abs() <= 180) {
+      return LatLng(latitude, longitude);
+    }
+
+    return positions['$city|$neighborhood'] ?? cityCenters[city];
+  }
+
+  void changeCity(String? city) {
+    if (city == null) return;
+
+    setState(() {
+      selectedCity = city;
+    });
+
+    recenterMap();
+  }
+
+  void recenterMap() {
+    if (!mapReady) return;
+
+    if (selectedCity == 'Toutes les villes') {
+      mapController.move(LatLng(46.6034, 1.8883), 5.7);
+    } else {
+      final center = cityCenters[selectedCity];
+
+      if (center != null) {
+        mapController.move(center, 12);
+      }
+    }
+  }
+
+  void changeZoom(double amount) {
+    if (!mapReady) return;
+
+    final camera = mapController.camera;
+
+    mapController.move(
+      camera.center,
+      (camera.zoom + amount).clamp(4.0, 18.0).toDouble(),
+    );
+  }
+
+  Future<void> showProperties(List<Map<String, String>> group) async {
+    final property = await showModalBottomSheet<Map<String, String>>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: beige,
+
+      constraints: const BoxConstraints(maxWidth: 750),
+
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(25)),
+      ),
+
+      builder: (sheetContext) {
+        return SizedBox(
+          height: MediaQuery.of(sheetContext).size.height * 0.65,
+
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(20),
+
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${group.length} propriété(s)',
+
+                        style: const TextStyle(
+                          color: green,
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+
+                    IconButton(
+                      onPressed: () => Navigator.pop(sheetContext),
+
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
+                ),
+              ),
+
+              Expanded(
+                child: ListView.builder(
+                  padding: const EdgeInsets.all(15),
+                  itemCount: group.length,
+
+                  itemBuilder: (context, index) {
+                    final property = group[index];
+
+                    return Card(
+                      color: Colors.white,
+
+                      margin: const EdgeInsets.only(bottom: 15),
+
+                      child: ListTile(
+                        contentPadding: const EdgeInsets.all(12),
+
+                        leading: ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+
+                          child: Image.asset(
+                            property['image']!,
+                            width: 90,
+                            height: 80,
+                            fit: BoxFit.cover,
+
+                            errorBuilder: (context, error, stack) {
+                              return const SizedBox(
+                                width: 90,
+
+                                child: Icon(Icons.home, color: green),
+                              );
+                            },
+                          ),
+                        ),
+
+                        title: Text(
+                          property['price'] ?? '',
+
+                          style: const TextStyle(
+                            color: green,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 18,
+                          ),
+                        ),
+
+                        subtitle: Text(
+                          "${property['name']}\n"
+                          "${property['city']}\n"
+                          "${property['surface']}",
+                        ),
+
+                        trailing: const Icon(
+                          Icons.arrow_forward_ios,
+                          color: green,
+                          size: 16,
+                        ),
+
+                        onTap: () {
+                          Navigator.pop(sheetContext, property);
+                        },
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+
+    if (property == null || !mounted) return;
+
+    Navigator.push(
+      context,
+
+      MaterialPageRoute(
+        builder: (context) => DetailsScreen(property: property),
+      ),
+    );
+  }
+
+  List<Marker> buildMarkers() {
+    final groups = <String, List<Map<String, String>>>{};
+
+    final coordinates = <String, LatLng>{};
+
+    for (final property in filteredProperties) {
+      final position = getPosition(property);
+
+      if (position == null) continue;
+
+      final key = '${position.latitude},${position.longitude}';
+
+      coordinates[key] = position;
+
+      groups.putIfAbsent(key, () => []);
+      groups[key]!.add(property);
+    }
+
+    return groups.entries.map((entry) {
+      final group = entry.value;
+
+      final label = group.length == 1
+          ? group.first['price'] ?? ''
+          : '${group.length} biens';
+
+      return Marker(
+        point: coordinates[entry.key]!,
+        width: 135,
+        height: 65,
+
+        child: GestureDetector(
+          onTap: () => showProperties(group),
+
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 7,
+                ),
+
+                decoration: BoxDecoration(
+                  color: green,
+
+                  borderRadius: BorderRadius.circular(15),
+
+                  border: Border.all(color: gold, width: 2),
+
+                  boxShadow: const [
+                    BoxShadow(color: Colors.black26, blurRadius: 5),
+                  ],
+                ),
+
+                child: Text(
+                  label,
+
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+
+                  style: const TextStyle(
+                    color: gold,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+
+              const Icon(Icons.location_on, color: green, size: 23),
+            ],
+          ),
+        ),
+      );
+    }).toList();
+  }
+
+  Widget transactionButton(String title, String value) {
+    final selected = selectedType == value;
+
+    return Expanded(
+      child: ElevatedButton(
+        onPressed: () {
+          setState(() {
+            selectedType = value;
+          });
+        },
+
+        style: ElevatedButton.styleFrom(
+          backgroundColor: selected ? green : Colors.white,
+
+          foregroundColor: selected ? gold : green,
+
+          padding: const EdgeInsets.all(15),
+        ),
+
+        child: Text(title),
+      ),
+    );
+  }
+
+  Widget zoomButton(IconData icon, String tooltip, VoidCallback onPressed) {
+    return Material(
+      color: Colors.white,
+      elevation: 4,
+
+      borderRadius: BorderRadius.circular(12),
+
+      child: IconButton(
+        tooltip: tooltip,
+        onPressed: onPressed,
+        icon: Icon(icon, color: green),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    mapController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: beige,
+
+      appBar: AppBar(
+        title: const Text('Carte des propriétés'),
+        backgroundColor: green,
+        foregroundColor: gold,
+      ),
+
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(15),
+
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+
+              children: [
+                const Text(
+                  'Explorez nos propriétés',
+
+                  style: TextStyle(
+                    color: green,
+                    fontSize: 25,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+
+                const SizedBox(height: 12),
+
+                DropdownButtonFormField<String>(
+                  initialValue: selectedCity,
+                  isExpanded: true,
+
+                  decoration: InputDecoration(
+                    labelText: 'Choisir une ville',
+
+                    prefixIcon: const Icon(Icons.location_city, color: green),
+
+                    filled: true,
+                    fillColor: Colors.white,
+
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                  ),
+
+                  items: ['Toutes les villes', ...PropertiesData.cities].map((
+                    city,
+                  ) {
+                    return DropdownMenuItem(value: city, child: Text(city));
+                  }).toList(),
+
+                  onChanged: changeCity,
+                ),
+
+                const SizedBox(height: 12),
+
+                Row(
+                  children: [
+                    transactionButton('Tous', 'Tous'),
+
+                    const SizedBox(width: 8),
+
+                    transactionButton('Acheter', 'vente'),
+
+                    const SizedBox(width: 8),
+
+                    transactionButton('Louer', 'location'),
+                  ],
+                ),
+
+                const SizedBox(height: 12),
+
+                Text(
+                  '${filteredProperties.length} propriétés',
+
+                  style: const TextStyle(
+                    color: green,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+
+                const SizedBox(height: 5),
+
+                const Text(
+                  'Positions indicatives. Sélectionnez une '
+                  'ville pour explorer ses quartiers.',
+
+                  style: TextStyle(color: Colors.grey, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+
+          Expanded(
+            child: Stack(
+              children: [
+                FlutterMap(
+                  mapController: mapController,
+
+                  options: MapOptions(
+                    initialCenter: LatLng(46.6034, 1.8883),
+
+                    initialZoom: 5.7,
+                    minZoom: 4,
+                    maxZoom: 18,
+
+                    onMapReady: () {
+                      mapReady = true;
+                    },
+                  ),
+
+                  children: [
+                    TileLayer(
+                      urlTemplate:
+                          'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+
+                      userAgentPackageName: 'com.agencyhome.app',
+                    ),
+
+                    MarkerLayer(markers: buildMarkers()),
+                  ],
+                ),
+
+                Positioned(
+                  top: 15,
+                  right: 15,
+
+                  child: Column(
+                    children: [
+                      zoomButton(Icons.add, 'Zoom avant', () => changeZoom(1)),
+
+                      const SizedBox(height: 8),
+
+                      zoomButton(
+                        Icons.remove,
+                        'Zoom arrière',
+                        () => changeZoom(-1),
+                      ),
+
+                      const SizedBox(height: 8),
+
+                      zoomButton(
+                        Icons.my_location,
+                        'Recentrer la carte',
+                        recenterMap,
+                      ),
+                    ],
+                  ),
+                ),
+
+                Positioned(
+                  bottom: 0,
+                  right: 0,
+
+                  child: Material(
+                    color: Colors.white,
+
+                    child: InkWell(
+                      onTap: () {
+                        web.window.open(
+                          'https://www.openstreetmap.org/copyright',
+                          '_blank',
+                        );
+                      },
+
+                      child: const Padding(
+                        padding: EdgeInsets.all(6),
+
+                        child: Text(
+                          '© OpenStreetMap contributors',
+
+                          style: TextStyle(fontSize: 11, color: green),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
